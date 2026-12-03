@@ -64,10 +64,10 @@ jobs:
           free_up_space: true
 
       - name: Restore submodules from cache
-        run: |
-          gh run download --repo ${{ github.repository }} "${{ github.run_id }}" --name "${{ inputs.prefix }}gcc-sources-${{ inputs.gcchash }}"
         env:
           GH_TOKEN: ${{ github.token }}
+          SOURCE_ARTIFACT: ${{ inputs.prefix }}gcc-sources-${{ inputs.gcchash }}
+        run: bash ../scripts/download_source_cache.sh
 
       - name: Restore submodules
         run: |
@@ -123,10 +123,10 @@ jobs:
           free_up_space: true
 
       - name: Restore submodules from cache
-        run: |
-          gh run download --repo ${{ github.repository }} "${{ github.run_id }}" --name "${{ inputs.prefix }}gcc-sources-${{ inputs.gcchash }}"
         env:
           GH_TOKEN: ${{ github.token }}
+          SOURCE_ARTIFACT: ${{ inputs.prefix }}gcc-sources-${{ inputs.gcchash }}
+        run: bash ../scripts/download_source_cache.sh
 
       - name: Restore submodules
         run: |
@@ -200,10 +200,10 @@ jobs:
           free_up_space: false
 
       - name: Restore submodules from cache
-        run: |
-          gh run download --repo ${{ github.repository }} "${{ github.run_id }}" --name "${{ inputs.prefix }}gcc-sources-${{ inputs.gcchash }}"
         env:
           GH_TOKEN: ${{ github.token }}
+          SOURCE_ARTIFACT: ${{ inputs.prefix }}gcc-sources-${{ inputs.gcchash }}
+        run: bash ../scripts/download_source_cache.sh
 
       - name: Restore submodules
         run: |
@@ -232,7 +232,7 @@ jobs:
       - name: Build
         run: |
           cd build
-          make ${{ inputs.mode }} -j20 --output-sync=target
+          make ${{ inputs.mode }} -j32 --output-sync=target
 
       - name: Run Testsuite
         uses: ./.github/actions/common/run-testsuite
@@ -273,10 +273,10 @@ jobs:
           free_up_space: false
 
       - name: Restore submodules from cache
-        run: |
-          gh run download --repo ${{ github.repository }} "${{ github.run_id }}" --name "${{ inputs.prefix }}gcc-sources-${{ inputs.gcchash }}"
         env:
           GH_TOKEN: ${{ github.token }}
+          SOURCE_ARTIFACT: ${{ inputs.prefix }}gcc-sources-${{ inputs.gcchash }}
+        run: bash ../scripts/download_source_cache.sh
 
       - name: Restore submodules
         run: |

@@ -3,10 +3,6 @@ name: Run-Frequent
 # Performs workloads we want to run as frequently as possible
 # Currently that is building/testing a variety of targets
 
-# Current compute time estimate:
-# ~116 hrs every 6 hours
-# There are 20 github runners, giving us a hard limit of 120 hrs every 6 hrs
-
 on:
   schedule:
     # Run 4 times a day
@@ -36,6 +32,12 @@ on:
 permissions:
   actions: read
   contents: read
+
+# Let the active trunk matrix finish and sample the newest pending tick.
+# Manual revisions and bisects have independent run IDs.
+concurrency:
+  group: postcommit-frequent-${{ github.event_name == 'schedule' && github.workflow == 'Run-Frequent' && 'scheduled-trunk' || github.run_id }}
+  cancel-in-progress: false
 
 jobs:
   init-submodules:
