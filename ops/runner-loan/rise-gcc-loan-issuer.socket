@@ -1,0 +1,12 @@
+[Unit]
+Description=Issue a scoped pre-commit runner to GCC host 01
+
+[Socket]
+ListenStream=/run/rise-gcc-loan-issuer.sock
+SocketGroup=rise-precommit-ci
+SocketMode=0660
+Accept=yes
+MaxConnections=4
+
+[Install]
+WantedBy=sockets.target
