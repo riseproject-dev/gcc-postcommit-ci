@@ -52,9 +52,10 @@ runs:
         shell: bash
         working-directory: riscv-gnu-toolchain
         env:
-          MAKE_JOBS: ${{ runner.environment == 'self-hosted' && '32' || '20' }}
+          MAKE_JOBS: ${{ runner.environment == 'self-hosted' && '32' || '' }}
         run: |
           cd build
+          MAKE_JOBS=${MAKE_JOBS:-$(nproc)}
           set -o pipefail
           (make -j"$MAKE_JOBS" --output-sync=target ${{ inputs.mode }}) 2> >(tee ${{ inputs.build_log_name }}-stderr.log) > >(tee ${{ inputs.build_log_name }}-stdout.log) | tee ${{ inputs.build_log_name }}.log
           set +o pipefail
