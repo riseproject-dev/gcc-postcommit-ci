@@ -181,7 +181,14 @@ jobs:
       run:
         working-directory: riscv-gnu-toolchain
     needs: [check, build, test]
-    if: ${{ failure() && needs.build.outputs.build_success == 'success' && !inputs.run_on_self_hosted }}
+    # A disconnected build runner may never export the GCC make result.
+    # Recover that target once in the trunk matrix, alongside existing test retries.
+    if: >-
+      ${{ failure() && !cancelled() && !inputs.run_on_self_hosted &&
+          needs.check.result == 'success' && needs.check.outputs.early_exit != 'exit' &&
+          (needs.build.outputs.build_success == 'success' ||
+           (github.workflow == 'Run-Frequent' && needs.build.result == 'failure' &&
+            needs.build.outputs.build_success == '')) }}
     timeout-minutes: 1440 # 24 hours
     steps:
       - name: Wait for any pre-commit build borrowed by 01
