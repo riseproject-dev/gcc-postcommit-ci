@@ -12,6 +12,11 @@ jobs:
     runs-on: [self-hosted, linux, x64, rise-gcc-ci]
     environment: production
     steps:
+      - name: Wait for any pre-commit build borrowed by 01
+        if: runner.name == 'rise-gcc-ci-01'
+        working-directory: ./
+        run: /usr/local/lib/rise-runner-loan/client.py wait
+
       - name: 'Cleanup build folder'
         working-directory: ./
         run: |

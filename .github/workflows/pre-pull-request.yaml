@@ -35,5 +35,8 @@ jobs:
       - name: Test trunk regression reporting
         run: python -m unittest discover -s scripts -p 'test_trunk*.py' -v
 
+      - name: Test runner loan dispatch and return
+        run: python -m unittest discover -s ops/runner-loan -p 'test_*.py' -v
+
       - name: Run pre-commit
         uses: pre-commit/action@v3.0.1

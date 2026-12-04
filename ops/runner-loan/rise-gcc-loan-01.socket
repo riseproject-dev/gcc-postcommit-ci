@@ -1,0 +1,12 @@
+[Unit]
+Description=Accept a reserved GCC 01 slot from the post-commit account
+
+[Socket]
+ListenStream=/run/rise-gcc-loan-01.sock
+SocketGroup=rise-gcc-ci
+SocketMode=0660
+Accept=yes
+MaxConnections=4
+
+[Install]
+WantedBy=sockets.target

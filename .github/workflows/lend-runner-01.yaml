@@ -1,0 +1,48 @@
+name: Lend idle GCC runner 01
+
+on:
+  schedule:
+    - cron: '8,23,38,53 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Check the queues without reserving host 01
+        type: boolean
+        default: false
+  push:
+    branches: [ops/lend-postcommit-01]
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: gcc-runner-loan-01
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.repository == 'riseproject-dev/gcc-postcommit-ci'
+    runs-on: ubuntu-24.04
+    outputs:
+      eligible: ${{ steps.queues.outputs.eligible }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: ops/runner-loan
+      - id: queues
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 ops/runner-loan/queues.py
+
+  lend:
+    name: Reserve 01 for one pre-commit job
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.event_name != 'push' && !inputs.dry_run && needs.check.outputs.eligible == 'true'
+    runs-on: [self-hosted, linux, x64, rise-gcc-ci, rise-loan-01]
+    timeout-minutes: 1440
+    permissions: {}
+    steps:
+      - name: Wait for the isolated pre-commit worker
+        run: /usr/local/lib/rise-runner-loan/client.py lend "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT"

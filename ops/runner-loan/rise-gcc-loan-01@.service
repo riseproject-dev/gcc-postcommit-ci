@@ -1,0 +1,11 @@
+[Unit]
+Description=Hold GCC 01 for one isolated pre-commit job
+
+[Service]
+User=rise-precommit-ci
+ExecStart=/usr/bin/python3 -B /usr/local/lib/rise-runner-loan/service.py
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+Environment=RISE_PRECOMMIT_SLOT=01
+UMask=0077

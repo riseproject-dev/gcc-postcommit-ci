@@ -1,0 +1,19 @@
+[Unit]
+Description=Verify a GCC 01 reservation and issue a pre-commit runner
+
+[Service]
+ExecStart=/usr/bin/python3 -B /usr/local/lib/rise-runner-loan/issuer.py
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+DynamicUser=yes
+EnvironmentFile=/etc/rise-precommit-jit/app.conf
+LoadCredential=app-key.pem:/etc/rise-precommit-jit/app-key.pem
+NoNewPrivileges=yes
+ProtectHome=yes
+ProtectSystem=strict
+PrivateTmp=yes
+PrivateDevices=yes
+CapabilityBoundingSet=
+UMask=0077
+RuntimeMaxSec=115

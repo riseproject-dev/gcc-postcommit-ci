@@ -184,6 +184,11 @@ jobs:
     if: ${{ failure() && needs.build.outputs.build_success == 'success' && !inputs.run_on_self_hosted }}
     timeout-minutes: 1440 # 24 hours
     steps:
+      - name: Wait for any pre-commit build borrowed by 01
+        if: runner.name == 'rise-gcc-ci-01'
+        working-directory: ./
+        run: /usr/local/lib/rise-runner-loan/client.py wait
+
       - name: 'Cleanup build folder'
         working-directory: ./
         run: |
@@ -257,6 +262,11 @@ jobs:
     if: ${{ needs.check.outputs.early_exit != 'exit' && inputs.run_on_self_hosted }}
     timeout-minutes: 1440 # 24 hours
     steps:
+      - name: Wait for any pre-commit build borrowed by 01
+        if: runner.name == 'rise-gcc-ci-01'
+        working-directory: ./
+        run: /usr/local/lib/rise-runner-loan/client.py wait
+
       - name: 'Cleanup build folder'
         working-directory: ./
         run: |
