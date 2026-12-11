@@ -1,0 +1,90 @@
+name: Offer and return GCC runner 03
+
+on:
+  schedule:
+    - cron: '2,17,32,47 * * * *'
+    - cron: '3 3 * * 1,4'
+  workflow_dispatch:
+    inputs:
+      return_only:
+        description: Return an idle listener after its reservation was interrupted
+        type: boolean
+        default: false
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: gcc-runner-return-03
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.repository == 'riseproject-dev/gcc-postcommit-ci' && github.ref == 'refs/heads/main' && vars.RUNNER_LOAN_03_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    outputs:
+      eligible: ${{ steps.queues.outputs.eligible }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: ops/runner-loan
+      - id: queues
+        if: '!inputs.return_only'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ github.event.schedule == '3 3 * * 1,4' && 'heartbeat' || 'offer' }}
+        run: python3 ops/runner-loan/reverse.py "$MODE"
+
+  offer:
+    name: Offer the standby listener on 03
+    needs: check
+    if: needs.check.outputs.eligible == 'true' && github.event.schedule != '3 3 * * 1,4'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    outputs:
+      release: ${{ steps.window.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: ops/runner-loan
+      - id: window
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 ops/runner-loan/standby.py offer
+
+  release:
+    name: ${{ github.event.schedule == '3 3 * * 1,4' && 'Check standby registration on 03' || 'Return idle 03' }}
+    needs: [check, offer]
+    if: >-
+      !cancelled() && needs.check.result == 'success' &&
+      (needs.offer.outputs.release == 'true' || inputs.return_only ||
+       (github.event.schedule == '3 3 * * 1,4' && needs.check.outputs.eligible == 'true'))
+    runs-on: [self-hosted, linux, x64, rise-return-03]
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - run: echo 'Returning GCC host 03 to pre-commit.'
+
+  expire:
+    name: Expire an unclaimed maintenance job
+    needs: [check, offer]
+    if: >-
+      !cancelled() && needs.check.result == 'success' &&
+      (needs.offer.outputs.release == 'true' || inputs.return_only ||
+       (github.event.schedule == '3 3 * * 1,4' && needs.check.outputs.eligible == 'true'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: ops/runner-loan
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 ops/runner-loan/standby.py expire
