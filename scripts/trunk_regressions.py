@@ -184,8 +184,7 @@ def verify_tool(tool, candidates, artifacts, multilib, confirmed, review):
         verified = min(count, observed)
         name = f"{code(tool)} {code(group)} {code(case)}"
         if verified:
-            timeout = f" ({min(verified, timed_out)} timed out)" if timed_out else ""
-            confirmed.append(f"- PASS → FAIL × {verified}{timeout}: {name}")
+            confirmed[tool, group].append((case, verified, min(verified, timed_out)))
         if verified < observed:
             note = comparison_note(before, after, key, status)
             review.append(
@@ -209,7 +208,7 @@ def verify_report(root, current, sha, repo, load):
         return [], []
     target = current.name.removesuffix("-report.log").replace(f"-{sha}-", "-")
     heading = f"**{code(target)}** · {code(pair[1][:12])} → {code(sha[:12])}"
-    verified, review = [], []
+    verified, review = defaultdict(list), []
     try:
         with load(repo, previous) as old, load(repo, current) as new:
             heading += f" · [baseline sums]({old.url}) · [current sums]({new.url})"
@@ -225,9 +224,44 @@ def verify_report(root, current, sha, repo, load):
     except EvidenceUnavailable as err:
         review.append(f"- {escape(str(err))}. See the observed results below.")
     return (
-        [heading, "", *verified, ""] if verified else [],
+        [
+            (heading, tool, group, tuple(sorted(cases)))
+            for (tool, group), cases in verified.items()
+        ],
         [heading, "", *review, ""] if review else [],
     )
+
+
+def format_verified(verified):
+    """Share identical subtest lists while keeping every board and evidence link."""
+    groups = defaultdict(list)
+    for heading, tool, board, cases in verified:
+        groups[tool, cases].append((heading, board))
+    for (tool, cases), targets in groups.items():
+        size = len(targets)
+        if size == 1:
+            heading, board = targets[0]
+            yield heading
+            yield ""
+            prefix = f"{code(tool)} {code(board)} "
+        else:
+            total = sum(count for _, count, _ in cases) * size
+            yield (
+                f"**{code(tool)} · {total} PASS → FAIL transitions across "
+                f"{size} target/board pairs**"
+            )
+            yield ""
+            yield "Each pair below has the same subtests and counts. Counts are per pair."
+            yield ""
+            prefix = ""
+        for case, count, timed_out in cases:
+            timeout = f" ({timed_out} timed out)" if timed_out else ""
+            yield f"- PASS → FAIL × {count}{timeout}: {prefix}{code(case)}"
+        yield ""
+        if size > 1:
+            for heading, board in targets:
+                yield f"- {heading} · {code(board)}"
+            yield ""
 
 
 def update_report(root, sha, repo, load=open_sum_artifact):
@@ -266,8 +300,9 @@ def update_report(root, sha, repo, load=open_sum_artifact):
         [
             "",
             *(
-                verified
-                or [
+                format_verified(verified)
+                if verified
+                else [
                     "No PASS → FAIL transition was confirmed in the available comparisons."
                 ]
             ),
