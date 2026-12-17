@@ -6,7 +6,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from trunk_regressions import separate_snapshot_rows, update_report
+from trunk_regressions import format_verified, separate_snapshot_rows, update_report
 from trunk_sum_artifacts import EvidenceUnavailable
 
 
@@ -81,6 +81,47 @@ class TrunkRegressionTests(unittest.TestCase):
             self.root, CURRENT, "riseproject-dev/gcc-postcommit-ci", self.load
         )
         return set(filter(None, label_file.read_text().split(","))), issue.read_text()
+
+    def test_repeated_target_lists_keep_each_pair_and_sum_link(self):
+        cases = [CASE + f" variant {i}" for i in range(8)]
+        for i in range(28):
+            self.pair(
+                *("FAIL: " + case for case in cases),
+                before=raw_sum(*("PASS: " + case for case in cases)),
+                after=raw_sum(*("FAIL: " + case for case in reversed(cases))),
+                target=f"gcc-linux-target-{i}",
+            )
+        labels, body = self.render()
+        self.assertEqual(labels, {"new-regressions"})
+        self.assertIn("224 PASS → FAIL transitions across 28 target/board pairs", body)
+        self.assertEqual(body.count("[baseline sums]"), 28)
+        self.assertEqual(body.count("[current sums]"), 28)
+        self.assertLess(len(body.encode()), 65000)
+        for case in cases:
+            self.assertEqual(body.count(case), 1)
+        for i in range(28):
+            self.assertIn(f"gcc-linux-target-{i}-non-multilib</code>", body)
+
+    def test_different_counts_timeouts_tools_and_options_stay_separate(self):
+        cases = ((CASE, 1, 0),)
+        observations = [
+            ("target1", "gcc", "board1", cases),
+            ("target2", "gcc", "board2", cases),
+            ("target3", "gcc", "board3", ((CASE, 1, 1),)),
+            ("target4", "gcc", "board4", ((CASE, 2, 0),)),
+            ("target5", "g++", "board5", cases),
+            ("target6", "gcc", "board6", ((CASE.replace("-O0", "-O2"), 1, 0),)),
+        ]
+        body = "\n".join(format_verified(observations))
+        self.assertEqual(body.count("target/board pairs"), 1)
+        self.assertIn("2 PASS → FAIL transitions across 2", body)
+        self.assertIn("1 timed out", body)
+        self.assertIn("× 2", body)
+        self.assertIn("<code>g++</code>", body)
+        self.assertIn("-O2", body)
+        for number in range(1, 7):
+            self.assertEqual(body.count(f"board{number}"), 1)
+            self.assertEqual(body.count(f"target{number}"), 1)
 
     def test_known_failures_retain_usable_baseline(self):
         previous, current, _ = self.pair()
