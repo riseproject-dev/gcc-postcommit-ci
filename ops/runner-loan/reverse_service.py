@@ -1,4 +1,4 @@
-"""Run the separately enrolled post-commit listener once on host 03."""
+"""Run the separately enrolled post-commit listener once on host 07."""
 
 import fcntl
 import json
@@ -12,8 +12,8 @@ from queues import Actions
 from reverse import admission, reservation
 
 
-LOCK = Path("/run/rise-reverse-03/slot.lock")
-RUNNER = Path("/var/lib/rise-gcc-ci/postcommit-loan-03")
+LOCK = Path("/run/rise-reverse-07/slot.lock")
+RUNNER = Path("/var/lib/rise-gcc-ci/postcommit-loan-07")
 
 
 def serve(sock):
@@ -32,7 +32,7 @@ def serve(sock):
         except BlockingIOError:
             return "SKIP physical slot is occupied"
         if not reservation(api, run, attempt):
-            return "SKIP 03 does not own this reservation"
+            return "SKIP 07 does not own this reservation"
         ok, reason = admission(api)
         if not ok:
             return "SKIP " + reason

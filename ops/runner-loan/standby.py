@@ -1,4 +1,4 @@
-"""Give a real build first chance at 03 and retire idle maintenance tickets."""
+"""Give a real build first chance at 07 and retire idle maintenance tickets."""
 
 import os
 import subprocess

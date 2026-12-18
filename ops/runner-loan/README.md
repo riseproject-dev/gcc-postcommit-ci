@@ -62,41 +62,44 @@ reservation finish. Then remove the `rise-loan-01` label and disable the loan
 sockets. Keep the slot client and locks installed while post-commit workflow
 revisions still reference the guard.
 
-## Lending idle pre-commit host 03 to post-commit
+## Lending idle pre-commit host 07 to post-commit
 
-03 normally accepts one isolated pre-commit job. When all four native
-post-commit runners are building and a compatible fifth job is waiting,
-the post-commit workflow opens a pickup window. The pre-commit workflow
-reserves its own runner on 03 only while its local build queue is clear.
+Hosts 01 through 04 normally run post-commit and hosts 05 through 11 run
+pre-commit. Only 07 advertises the reservation label `rise-precommit-loan-07`.
+The label `rise-precommit-regression-07` is shared by all pre-commit runners.
+When all four native post-commit runners are building and a compatible
+fifth job is waiting, the post-commit workflow opens a pickup window.
+The pre-commit workflow reserves its own runner on 07 only while its local
+build queue is clear.
 The broker checks both queues and the actual GitHub assignment again before
 starting the standby post-commit listener with `--once`.
 
-The standby registration is `rise-gcc-ci-loan-03` in this repository. Give
-it the normal `rise-gcc-ci` build label and the exclusive `rise-return-03`
+The standby registration is `rise-gcc-ci-loan-07` in this repository. Give
+it the normal `rise-gcc-ci` build label and the exclusive `rise-return-07`
 label. Install it as `rise-gcc-ci` in
-`/var/lib/rise-gcc-ci/postcommit-loan-03` with its own work directory under
-`/srv/rise-postcommit-ci-03`. The broker uses this registration directly.
+`/var/lib/rise-gcc-ci/postcommit-loan-07` with its own work directory under
+`/srv/rise-postcommit-ci-07`. The broker uses this registration directly.
 The existing pre-commit App and its installation remain scoped to pre-commit.
 
 Install `queues.py`, `reverse.py`, `reverse_service.py` and the executable
 `reverse_client.py` under `/usr/local/lib/rise-runner-loan`. Install the
-03 socket and service template in `/etc/systemd/system`. Apply the 03
-tmpfiles configuration to create the slot lock. Install the two 03 drop-ins
+07 socket and service template in `/etc/systemd/system`. Apply the 07
+tmpfiles configuration to create the slot lock. Install the two 07 drop-ins
 on the system `rise-precommit-jit.service` and the user
 `rise-precommit-pilot.service` respectively. The latter uses the optional
-loan mounts in the pre-commit unit. Enable `rise-gcc-reverse-03.socket`.
+loan mounts in the pre-commit unit. Enable `rise-gcc-reverse-07.socket`.
 The listener and the replenisher share the slot lock if a reservation ends
 before the borrowed job finishes.
 
 Merge the post-commit workflow first, then its pre-commit counterpart.
-Set the repository variable `RUNNER_LOAN_03_ENABLED=true` in both repos.
-Match a pre-commit “Reserve 03 for post-commit” job to a build running on
-`rise-gcc-ci-loan-03`. If no build takes the offer, a small job on
-`rise-return-03` retires the listener. Twice a week, the same host can
-reconnect when both queues are clear. Check the registration if 03 stays
+Set the repository variable `RUNNER_LOAN_07_ENABLED=true` in both repos.
+Match a pre-commit “Reserve 07 for post-commit” job to a build running on
+`rise-gcc-ci-loan-07`. If no build takes the offer, a small job on
+`rise-return-07` retires the listener. Twice a week, the same host can
+reconnect when both queues are clear. Check the registration if 07 stays
 offline for more than 14 days. [GitHub runner retention](https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/remove-runners)
 
-To drain 03, turn off its pre-commit variable and let any borrowed build
+To drain 07, turn off its pre-commit variable and let any borrowed build
 finish. If an interrupted reservation leaves an idle listener online, run
-“Offer and return GCC runner 03” on `main` with `return_only` selected.
+“Offer and return GCC runner 07” on `main` with `return_only` selected.
 Once the standby registration is offline, turn off the post-commit variable.

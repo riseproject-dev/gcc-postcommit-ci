@@ -8,7 +8,7 @@ import socket
 
 if __name__ == "__main__":
     with socket.socket(socket.AF_UNIX) as sock:
-        sock.connect("/run/rise-reverse-03/broker.sock")
+        sock.connect("/run/rise-reverse-07/broker.sock")
         request = [
             int(os.environ["GITHUB_RUN_ID"]),
             int(os.environ["GITHUB_RUN_ATTEMPT"]),
