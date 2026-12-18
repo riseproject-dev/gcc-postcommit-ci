@@ -1,4 +1,4 @@
-"""Choose a single post-commit build for the spare slot on GCC host 03."""
+"""Choose a single post-commit build for the spare slot on GCC host 07."""
 
 import os
 import sys
@@ -8,19 +8,20 @@ from urllib.error import HTTPError
 from queues import Actions, POST, POST_LABEL, PRE, PRE_LABEL, routing_labels
 
 
-PRE_NAME = "rise-precommit-regression-03"
-POST_NAME = "rise-gcc-ci-loan-03"
-RESERVATION = ".github/workflows/lend-runner-03.yaml"
-RESERVE_JOB = "Reserve 03 for post-commit"
-RETURN = ".github/workflows/return-runner-03.yaml"
-OFFER_JOB = "Offer the standby listener on 03"
-RETURN_JOB = "Return idle 03"
-HEARTBEAT_JOB = "Check standby registration on 03"
+PRE_NAME = "rise-precommit-regression-07"
+RESERVE_LABEL = "rise-precommit-loan-07"
+POST_NAME = "rise-gcc-ci-loan-07"
+RESERVATION = ".github/workflows/lend-runner-07.yaml"
+RESERVE_JOB = "Reserve 07 for post-commit"
+RETURN = ".github/workflows/return-runner-07.yaml"
+OFFER_JOB = "Offer the standby listener on 07"
+RETURN_JOB = "Return idle 07"
+HEARTBEAT_JOB = "Check standby registration on 07"
 NATIVE_POST = {
     "rise-gcc-ci-01",
     "rise-gcc-ci-02",
+    "rise-gcc-ci-03",
     "rise-gcc-ci-04",
-    "rise-gcc-ci-07-pilot",
 }
 
 
@@ -53,6 +54,7 @@ def reservation(actions, run_id, attempt):
     return any(
         j["name"] == RESERVE_JOB
         and j["runner_name"] == PRE_NAME
+        and RESERVE_LABEL in routing_labels(j)
         and j["status"] == "in_progress"
         for j in actions.jobs(PRE, run_id)
     )
@@ -67,7 +69,7 @@ def eligible(actions, *, heartbeat=False):
             if (
                 job["status"] == "queued"
                 and "self-hosted" in labels
-                and labels.intersection({PRE_LABEL, PRE_NAME})
+                and labels.intersection({PRE_LABEL, RESERVE_LABEL})
             ) or (job["status"] == "in_progress" and job["runner_name"] == PRE_NAME):
                 return False, f"Pre-commit job {job['id']} has priority"
 
@@ -83,7 +85,7 @@ def eligible(actions, *, heartbeat=False):
             labels = routing_labels(job)
             if job["status"] == "in_progress":
                 if job["runner_name"] == POST_NAME:
-                    return False, "03 already has a post-commit job"
+                    return False, "07 already has a post-commit job"
                 busy.add(job["runner_name"])
             if job["status"] == "queued" and {"self-hosted", POST_LABEL} <= labels <= {
                 "self-hosted",
@@ -96,7 +98,7 @@ def eligible(actions, *, heartbeat=False):
         return not waiting, "Standby check requires both build queues to be clear"
     if not waiting or not NATIVE_POST <= busy:
         return False, "No overflow from the four native post-commit runners"
-    return True, "03 can take one post-commit build"
+    return True, "07 can take one post-commit build"
 
 
 def active_offer(actions, now=None):
@@ -105,7 +107,7 @@ def active_offer(actions, now=None):
     now = now or datetime.now(timezone.utc)
     for run in actions.pages(
         POST,
-        "actions/workflows/return-runner-03.yaml/runs",
+        "actions/workflows/return-runner-07.yaml/runs",
         "workflow_runs",
         status="in_progress",
         branch="main",
@@ -122,7 +124,7 @@ def active_offer(actions, now=None):
             if (
                 job["name"] == HEARTBEAT_JOB
                 and job["status"] == "queued"
-                and "rise-return-03" in routing_labels(job)
+                and "rise-return-07" in routing_labels(job)
             ):
                 started = datetime.fromisoformat(
                     run["run_started_at"].replace("Z", "+00:00")
@@ -136,7 +138,7 @@ def reserved_run(actions):
     try:
         for run in actions.pages(
             PRE,
-            "actions/workflows/lend-runner-03.yaml/runs",
+            "actions/workflows/lend-runner-07.yaml/runs",
             "workflow_runs",
             status="in_progress",
             branch="main",
@@ -181,7 +183,7 @@ def check(actions, mode):
         raise ValueError("Expected reserve, offer or heartbeat")
     result = eligible(actions)
     if not result[0] and reserved_run(actions) and not post_claimed(actions):
-        return True, "Restore the return path for an existing 03 reservation"
+        return True, "Restore the return path for an existing 07 reservation"
     return result
 
 

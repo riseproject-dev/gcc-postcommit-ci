@@ -1,0 +1,18 @@
+[Unit]
+Description=Run one post-commit listener in the reserved GCC 07 slot
+ConditionHost=rise-gcc-ci-07
+
+[Service]
+User=rise-gcc-ci
+WorkingDirectory=/var/lib/rise-gcc-ci/postcommit-loan-07
+ExecStart=/usr/bin/python3 -B /usr/local/lib/rise-runner-loan/reverse_service.py
+StandardInput=socket
+StandardError=journal
+CPUQuota=4800%
+MemoryMax=128G
+TasksMax=8192
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/rise-gcc-ci /srv/rise-postcommit-ci-07

@@ -39,6 +39,15 @@ class ReverseQueueTests(unittest.TestCase):
         self.api.jobs.side_effect = lambda repo, num: self.jobs[num]
         self.api.pages.return_value = []
 
+    def test_all_four_native_hosts_must_be_busy_before_borrowing_07(self):
+        self.assertEqual(
+            reverse.NATIVE_POST, {f"rise-gcc-ci-{i:02}" for i in range(1, 5)}
+        )
+        self.assertEqual(reverse.PRE_NAME, "rise-precommit-regression-07")
+        self.assertTrue(reverse.eligible(self.api)[0])
+        self.jobs[2][2]["runner_name"] = "rise-gcc-ci-07-pilot"
+        self.assertFalse(reverse.eligible(self.api)[0])
+
     def test_donor_queue_and_running_job_win(self):
         self.assertTrue(reverse.eligible(self.api)[0])
         self.jobs[1] = [job(9, "queued", ["self-hosted", queues.PRE_LABEL])]
@@ -78,13 +87,15 @@ class ReverseQueueTests(unittest.TestCase):
             job(
                 33,
                 "in_progress",
-                ["self-hosted"],
+                ["self-hosted", "rise-precommit-loan-07"],
                 reverse.PRE_NAME,
                 reverse.RESERVE_JOB,
             )
         ]
         self.assertTrue(reverse.reservation(self.api, 3, 1))
         self.assertFalse(reverse.reservation(self.api, 3, 2))
+        with patch.dict(self.jobs[3][0], labels=["self-hosted", queues.PRE_LABEL]):
+            self.assertFalse(reverse.reservation(self.api, 3, 1))
         for field, value in [
             ("head_branch", "topic"),
             ("event", "push"),
@@ -105,7 +116,7 @@ class ReverseQueueTests(unittest.TestCase):
         self.assertEqual(reverse.active_offer(self.api, now), "build")
         self.assertIsNone(reverse.active_offer(self.api, now + timedelta(minutes=16)))
         self.jobs[4] = [
-            job(44, "queued", ["rise-return-03"], name=reverse.HEARTBEAT_JOB)
+            job(44, "queued", ["rise-return-07"], name=reverse.HEARTBEAT_JOB)
         ]
         self.assertEqual(reverse.active_offer(self.api, now), "heartbeat")
         self.assertIsNone(reverse.active_offer(self.api, now + timedelta(minutes=30)))

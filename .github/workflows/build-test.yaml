@@ -32,6 +32,9 @@ permissions:
   actions: read
   contents: read
 
+env:
+  RISE_MAX_JOBS: ${{ vars.RISE_MAX_JOBS }}
+
 jobs:
   check:
     runs-on: ubuntu-24.04
@@ -244,7 +247,7 @@ jobs:
       - name: Build
         run: |
           cd build
-          make ${{ inputs.mode }} -j32 --output-sync=target
+          make ${{ inputs.mode }} -j"${RISE_MAKE_JOBS:?}" --output-sync=target
 
       - name: Run Testsuite
         uses: ./.github/actions/common/run-testsuite

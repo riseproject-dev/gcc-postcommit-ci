@@ -7,6 +7,9 @@ on:
         required: true
         type: string
 
+env:
+  RISE_MAX_JOBS: ${{ vars.RISE_MAX_JOBS }}
+
 jobs:
   rvv-intrinsic-testing:
     runs-on: [self-hosted, linux, x64, rise-gcc-ci]
@@ -69,8 +72,12 @@ jobs:
 
       - name: Make check-gcc
         run: |
-          cd rvv-intrinsic-doc
-          make -C rvv-intrinsic-generator report-gnu GNU_TOOLCHAIN_DIR=$(pwd)/../riscv-gnu-toolchain
+          # The pinned report-gnu recipe forces -j 8 in both nested make calls.
+          # Adjust just that recipe in a temporary copy of the Makefile.
+          cd rvv-intrinsic-doc/rvv-intrinsic-generator
+          sed -E "/^report-gnu:/,/^$/ s/-j 8( |$)/-j ${RISE_MAKE_JOBS:?}\\1/" \
+            Makefile > "$RUNNER_TEMP/rvv-ci.mk"
+          make -f "$RUNNER_TEMP/rvv-ci.mk" report-gnu GNU_TOOLCHAIN_DIR="$GITHUB_WORKSPACE/riscv-gnu-toolchain"
 
       - name: Print gcc logs
         run: |

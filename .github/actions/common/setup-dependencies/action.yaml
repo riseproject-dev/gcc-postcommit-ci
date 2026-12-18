@@ -15,3 +15,18 @@ runs:
       if: ${{ runner.environment != 'github-hosted' }}
       shell: bash
       run: bash "$GITHUB_ACTION_PATH/check-dependencies.sh"
+
+    - name: Select build and test parallelism
+      if: runner.environment == 'self-hosted'
+      shell: bash
+      run: |
+        jobs=$(nproc)
+        if [[ -n "$RISE_MAX_JOBS" ]]; then
+          if [[ ! "$RISE_MAX_JOBS" =~ ^[1-9][0-9]{0,3}$ ]]; then
+            echo "::error::RISE_MAX_JOBS must be an integer from 1 to 9999"
+            exit 1
+          fi
+          if (( RISE_MAX_JOBS < jobs )); then jobs=$RISE_MAX_JOBS; fi
+        fi
+        echo "Using make -j$jobs on $RUNNER_NAME"
+        echo "RISE_MAKE_JOBS=$jobs" >> "$GITHUB_ENV"

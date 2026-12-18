@@ -1,4 +1,4 @@
-name: Offer and return GCC runner 03
+name: Offer and return GCC runner 07
 
 on:
   schedule:
@@ -16,12 +16,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: gcc-runner-return-03
+  group: gcc-runner-return-07
   cancel-in-progress: false
 
 jobs:
   check:
-    if: github.repository == 'riseproject-dev/gcc-postcommit-ci' && github.ref == 'refs/heads/main' && vars.RUNNER_LOAN_03_ENABLED == 'true'
+    if: github.repository == 'riseproject-dev/gcc-postcommit-ci' && github.ref == 'refs/heads/main' && vars.RUNNER_LOAN_07_ENABLED == 'true'
     runs-on: ubuntu-24.04
     outputs:
       eligible: ${{ steps.queues.outputs.eligible }}
@@ -38,7 +38,7 @@ jobs:
         run: python3 ops/runner-loan/reverse.py "$MODE"
 
   offer:
-    name: Offer the standby listener on 03
+    name: Offer the standby listener on 07
     needs: check
     if: needs.check.outputs.eligible == 'true' && github.event.schedule != '3 3 * * 1,4'
     runs-on: ubuntu-24.04
@@ -56,17 +56,17 @@ jobs:
         run: python3 ops/runner-loan/standby.py offer
 
   release:
-    name: ${{ github.event.schedule == '3 3 * * 1,4' && 'Check standby registration on 03' || 'Return idle 03' }}
+    name: ${{ github.event.schedule == '3 3 * * 1,4' && 'Check standby registration on 07' || 'Return idle 07' }}
     needs: [check, offer]
     if: >-
       !cancelled() && needs.check.result == 'success' &&
       (needs.offer.outputs.release == 'true' || inputs.return_only ||
        (github.event.schedule == '3 3 * * 1,4' && needs.check.outputs.eligible == 'true'))
-    runs-on: [self-hosted, linux, x64, rise-return-03]
+    runs-on: [self-hosted, linux, x64, rise-return-07]
     timeout-minutes: 2
     permissions: {}
     steps:
-      - run: echo 'Returning GCC host 03 to pre-commit.'
+      - run: echo 'Returning GCC host 07 to pre-commit.'
 
   expire:
     name: Expire an unclaimed maintenance job
