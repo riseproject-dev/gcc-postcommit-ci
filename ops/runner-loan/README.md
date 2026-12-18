@@ -15,9 +15,18 @@ registration is `rise-precommit-regression-01` and also takes the existing
 ## Host configuration
 
 01 runs the same rootless Podman image and single-use worker launcher as the
-dedicated pre-commit hosts. Its worker has a 32-CPU quota and a 76 GiB memory
-limit. On 01 the independent `rise-precommit-jit.timer` must be inactive. Its
-only launcher is the loan service.
+dedicated pre-commit hosts. Its worker has a 48-CPU quota and a 120 GiB
+memory limit. Keep the same limits in the lock wrapper on 01. Leave the
+independent `rise-precommit-jit.timer` inactive on 01 so only the loan
+service can launch this worker.
+
+Give each native post-commit service and the standby on 07
+`CPUQuota=4800%` and `MemoryMax=128G`. Each runs one build at a time.
+On self-hosted runners, compilation, tests and retries use `nproc`.
+Set the repository variable `RISE_MAX_JOBS` to a lower positive integer
+to cap parallelism for new jobs. For example, set it to `32` to compare
+against the previous setting. Check the selected value in the
+“Select build and test parallelism” step.
 
 Install the Python files under `/usr/local/lib/rise-runner-loan`, owned by
 root. Make `client.py` and `wait-slot.sh` executable on 01.
