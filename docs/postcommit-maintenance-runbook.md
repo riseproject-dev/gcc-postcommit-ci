@@ -78,6 +78,22 @@ labels: `self-hosted`, `linux`, `x64`, and `rise-gcc-ci` (plus `ping` for the
 Patchwork polling runner). Never attach the generic label set to a shared
 organization runner.
 
+## Linux Bitmanip timing trial
+
+By default the four multilib builds run on the RISE pool and all eight
+non-multilib builds start on GitHub-hosted workers. To measure Linux RV32 and
+RV64 Bitmanip on the RISE pool, set the repository variable
+`RISE_LINUX_BITMANIP` to the full head SHA of a same-repository pull request
+before starting Staging. Remove it after the trial. Each selected target
+builds and tests in one workspace and keeps its non-multilib artifact names.
+
+Compare the time from source preparation to the last target, including queue
+time for all six self-hosted jobs. Check all twelve sum archives and the
+multilib wait times. A faster individual test can still delay the matrix.
+Only the explicit value `trunk` selects the same two targets for scheduled
+main builds. Unset the variable to restore the default on future runs.
+Manual builds, bisects, release jobs and Newlib keep their usual routing.
+
 ## Flaky Tests And Allowlists
 
 An allowlist entry must include the observed symptom, affected target scope,
