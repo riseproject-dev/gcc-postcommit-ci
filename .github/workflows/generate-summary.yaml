@@ -977,7 +977,7 @@ jobs:
             const dir = 'riscv-gnu-toolchain';
             const body = fs.readFileSync(`${dir}/trimmed_issue.md`, 'utf8');
             const wanted = fs.readFileSync(`${dir}/labels.txt`, 'utf8').trim().split(',').filter(Boolean);
-            const managed = ['new-regressions', 'resolved-regressions', 'build-failure', 'testsuite-failure', 'invalid'];
+            const managed = ['new-regressions', 'unmatched-failures', 'resolved-regressions', 'build-failure', 'testsuite-failure', 'invalid'];
             if (wanted.some(label => ['build-failure', 'testsuite-failure', 'invalid'].includes(label))) {
               managed.push('valid-baseline');
             }
