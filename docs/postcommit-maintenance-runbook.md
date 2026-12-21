@@ -8,7 +8,7 @@ they do not replace maintainer investigation or upstream bug reporting.
 
 Start with the open
 [`new-regressions` queue](https://github.com/riseproject-dev/gcc-postcommit-ci/issues?q=is%3Aissue+is%3Aopen+label%3Anew-regressions),
-then review open issues labelled `build-failure`, `testsuite-failure`, or
+then review open issues labelled `unmatched-failures`, `build-failure`, `testsuite-failure`, or
 `resolved-regressions`. Check the latest trunk report's **Results needing
 review** section for new tests and gaps in baseline evidence.
 
@@ -24,6 +24,13 @@ options and subtest. The comparison uses each target's own prior GCC revision.
 A timeout counts as an observed PASS → FAIL transition when the evidence
 matches. Reproducing it helps distinguish a compiler defect from runner or
 simulator variability.
+
+`unmatched-failures` highlights newly observed FAILs in a current raw sum
+when the paired sum has no outcome for the same board, driver and subtest.
+For a newly added test, run it on the previous compiler with the same flags,
+emulator and CPU options. Check that the wrapper enables the ISA extensions
+requested by the executable. Missing artifacts stay in **Results needing
+review**. The label alone does not invalidate a baseline.
 
 Use the unresolved table to track failures already present in the baseline.
 First observations, unexpected passes, and candidates with missing or ambiguous
@@ -147,7 +154,7 @@ the general pull-request requirement for human changes.
 
 Create these labels before enabling schedules:
 
-- `new-regressions`, `resolved-regressions`, `build-failure`,
+- `new-regressions`, `unmatched-failures`, `resolved-regressions`, `build-failure`,
   `testsuite-failure`, `invalid`, `build-warnings`, and `valid-baseline`;
 - `staging`, `bisect`, `release`, `coord`, `binutils`, and `checking` where the
   corresponding workflows remain enabled.

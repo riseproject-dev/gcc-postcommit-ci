@@ -127,8 +127,53 @@ class TrunkRegressionTests(unittest.TestCase):
         previous, current, _ = self.pair()
         self.sums.pop(previous)
         self.sums.pop(current)
-        labels, _ = self.render("valid-baseline,new-regressions")
+        labels, _ = self.render("valid-baseline,new-regressions,unmatched-failures")
         self.assertEqual(labels, {"valid-baseline"})
+
+    def test_new_execution_tests_are_visible_without_becoming_regressions(self):
+        cases = [
+            f"FAIL: gcc.dg/torture/{name}.c   {option}  execution test"
+            for name in ("crc-bitfield-1", "crc-bitint-4")
+            for option in ("-O2", "-O3 -g", "-O3 -funroll-loops")
+        ]
+        for target in ("gcc-linux-rv64gc", "gcc-newlib-rv64gc"):
+            self.pair(
+                *cases,
+                before=raw_sum("PASS: unrelated.c"),
+                after=raw_sum(*cases),
+                target=target,
+            )
+        labels, body = self.render("valid-baseline,resolved-regressions")
+        self.assertEqual(
+            labels, {"valid-baseline", "resolved-regressions", "unmatched-failures"}
+        )
+        self.assertIn("12 FAIL results", body)
+        self.assertIn("crc-bitfield-1.c</code> × 6", body)
+        self.assertIn("crc-bitint-4.c</code> × 6", body)
+        self.assertEqual(body.count("no baseline result"), 12)
+
+    def test_unmatched_and_confirmed_can_coexist(self):
+        new = "FAIL: another.c execution test"
+        self.pair(
+            "FAIL: " + CASE,
+            new,
+            before=raw_sum("PASS: " + CASE),
+            after=raw_sum("FAIL: " + CASE, new),
+        )
+        labels, _ = self.render()
+        self.assertEqual(labels, {"new-regressions", "unmatched-failures"})
+
+    def test_missing_evidence_and_old_outcomes_are_not_first_observations(self):
+        for before, after in (
+            (None, raw_sum("FAIL: " + CASE)),
+            (raw_sum("PASS: other.c"), raw_sum("FAIL: other.c")),
+            (raw_sum("FAIL: " + CASE), raw_sum("FAIL: " + CASE)),
+            (raw_sum("UNSUPPORTED: " + CASE), raw_sum("FAIL: " + CASE)),
+        ):
+            with self.subTest(before=before, after=after):
+                self.pair("FAIL: " + CASE, before=before, after=after)
+                labels, _ = self.render()
+                self.assertNotIn("unmatched-failures", labels)
 
     def test_self_comparison_is_a_snapshot(self):
         header = "|Unresolved Failures|gcc|g++|gfortran|Previous Hash|\n"

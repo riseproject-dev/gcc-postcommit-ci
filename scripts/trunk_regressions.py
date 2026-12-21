@@ -55,7 +55,12 @@ def new_results(summary):
             tool = line[4 : -len(" failures")]
         elif line.strip():
             status, sep, case = line.partition(": ")
-            if tool not in {"gcc", "g++", "gfortran"} or group is None or not sep:
+            if (
+                tool not in {"gcc", "g++", "gfortran"}
+                or group is None
+                or not sep
+                or not case.strip()
+            ):
                 raise ValueError("unrecognized test result in comparison")
             candidates[tool][group, case, status] += 1
     return candidates
@@ -112,18 +117,28 @@ def transitions(before, after, timeouts, key):
 
 
 def comparison_note(before, after, key, status):
+    """Explain unverified results and count FAILs with no prior scope."""
     if status == "XPASS":
-        return "unexpected pass"
+        return "unexpected pass", 0
     scopes = [scope for scope, counts in after.get(key, {}).items() if counts[status]]
     if not scopes:
-        return "outcome missing from the current raw results"
+        return "outcome missing from the current raw results", 0
     matched = [before[key][scope] for scope in scopes if scope in before.get(key, {})]
     if not matched:
-        return "no baseline result for the same board, test driver and subtest"
+        failures = (
+            sum(after[key][scope]["FAIL"] for scope in scopes)
+            if status == "FAIL"
+            else 0
+        )
+        return (
+            "no baseline result for the same board, test driver and subtest",
+            failures,
+        )
     prior = sum(matched, Counter())
-    return "matching baseline outcomes: " + ", ".join(
+    summary = ", ".join(
         f"{result} × {count}" for result, count in sorted(prior.items())
     )
+    return f"matching baseline outcomes: {summary}", 0
 
 
 def code(text):
@@ -166,7 +181,7 @@ def separate_snapshot_rows(body, sha):
     )
 
 
-def verify_tool(tool, candidates, artifacts, multilib, confirmed, review):
+def verify_tool(tool, candidates, artifacts, multilib, confirmed, review, unmatched):
     try:
         previous, current = artifacts
         with previous.open_tool(tool) as lines:
@@ -186,13 +201,17 @@ def verify_tool(tool, candidates, artifacts, multilib, confirmed, review):
         if verified:
             confirmed[tool, group].append((case, verified, min(verified, timed_out)))
         if verified < observed:
-            note = comparison_note(before, after, key, status)
+            note, first_seen = comparison_note(before, after, key, status)
+            if first_seen:
+                unmatched[tool, case.split(maxsplit=1)[0]] += min(
+                    observed - verified, first_seen
+                )
             review.append(
                 f"- {escape(status)} × {observed - verified}: {name} ({note})"
             )
 
 
-def verify_report(root, current, sha, repo, load):
+def verify_report(root, current, sha, repo, load, unmatched):
     summary = root / "summaries" / (current.stem + "-summary.md")
     if not summary.is_file():
         raise ValueError("comparison summary unavailable")
@@ -220,6 +239,7 @@ def verify_report(root, current, sha, repo, load):
                     "-non-multilib-" not in current.name,
                     verified,
                     review,
+                    unmatched,
                 )
     except EvidenceUnavailable as err:
         review.append(f"- {escape(str(err))}. See the observed results below.")
@@ -268,12 +288,15 @@ def update_report(root, sha, repo, load=open_sum_artifact):
     if not re.fullmatch(HASH, sha):
         raise ValueError("invalid GCC revision")
     verified, review = [], []
+    unmatched = Counter()
     paired = 0
     for current in sorted((root / "current_logs").glob("*-report.log")):
         try:
             if f"-{sha}-" not in current.name:
                 raise ValueError("current report has a different revision")
-            confirmed, pending = verify_report(root, current, sha, repo, load)
+            confirmed, pending = verify_report(
+                root, current, sha, repo, load, unmatched
+            )
         except ValueError as err:
             review.append(f"- {code(current.name)}: {escape(str(err))}.")
             continue
@@ -284,8 +307,11 @@ def update_report(root, sha, repo, load=open_sum_artifact):
     labels_file = root / "labels.txt"
     labels = set(filter(None, labels_file.read_text().strip().split(",")))
     labels.discard("new-regressions")
+    labels.discard("unmatched-failures")
     if verified:
         labels.add("new-regressions")
+    if unmatched:
+        labels.add("unmatched-failures")
 
     lines = [
         "## Verified test regressions",
@@ -296,6 +322,22 @@ def update_report(root, sha, repo, load=open_sum_artifact):
         lines.append(
             "Coverage is incomplete. See the build, testsuite and comparison details below."
         )
+    if unmatched:
+        count = sum(unmatched.values())
+        noun = "result has" if count == 1 else "results have"
+        lines.extend(
+            [
+                "",
+                f"**{count} FAIL {noun} no matching baseline "
+                "outcome.** Run the same tests on the previous revision before "
+                "attributing them to a change.",
+                "",
+            ]
+        )
+        for (tool, test), count in unmatched.most_common(8):
+            lines.append(f"- {code(tool)} {code(test)} × {count}")
+        if len(unmatched) > 8:
+            lines.append("- See the full list under Results needing review.")
     lines.extend(
         [
             "",
