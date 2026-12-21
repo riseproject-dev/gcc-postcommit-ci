@@ -120,16 +120,16 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Setup env
+        id: setup-env
         uses: ./.github/actions/common/setup-env
         with:
           free_up_space: false
 
       - name: Retrieve cache
         id: retrieve-cache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: |
-            riscv-gnu-toolchain/.git
             riscv-gnu-toolchain/binutils
             riscv-gnu-toolchain/dejagnu
             riscv-gnu-toolchain/gcc
@@ -137,7 +137,7 @@ jobs:
             riscv-gnu-toolchain/glibc
             riscv-gnu-toolchain/newlib
             riscv-gnu-toolchain/qemu
-          key: ${{ inputs.prefix }}submodules-archive-17 # Invalidate cached source URLs after the mirror switch
+          key: ${{ inputs.prefix }}submodules-archive-18-${{ steps.setup-env.outputs.toolchain-revision }}
 
       - name: Synchronize submodule URLs
         run: git submodule sync --recursive
@@ -739,6 +739,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Setup env
+        id: setup-env
         uses: ./.github/actions/common/setup-env
         with:
           free_up_space: false
@@ -752,10 +753,9 @@ jobs:
 
       - name: Retrieve cache
         id: retrieve-cache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: |
-            riscv-gnu-toolchain/.git
             riscv-gnu-toolchain/binutils
             riscv-gnu-toolchain/dejagnu
             riscv-gnu-toolchain/gcc
@@ -763,7 +763,7 @@ jobs:
             riscv-gnu-toolchain/glibc
             riscv-gnu-toolchain/newlib
             riscv-gnu-toolchain/qemu
-          key: ${{ inputs.prefix }}submodules-archive-17 # Invalidate cached source URLs after the mirror switch
+          key: ${{ inputs.prefix }}submodules-archive-18-${{ steps.setup-env.outputs.toolchain-revision }}
 
       - name: Synchronize submodule URLs
         run: git submodule sync --recursive

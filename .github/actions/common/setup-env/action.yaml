@@ -6,6 +6,11 @@ inputs:
     required: false
     default: 'false'
 
+outputs:
+  toolchain-revision:
+    description: 'Checked-out toolchain commit used to key the source cache'
+    value: ${{ steps.toolchain.outputs.revision }}
+
 runs:
   using: "composite"
   steps:
@@ -25,6 +30,15 @@ runs:
           echo "Failed to initialize toolchain. Retrying in 1 min"
           sleep 60
           git submodule update --init riscv-gnu-toolchain
+
+      - name: Check the pinned toolchain revision
+        id: toolchain
+        shell: bash
+        working-directory: ./
+        run: |
+          revision=$(git -C riscv-gnu-toolchain rev-parse HEAD)
+          test "$revision" = "$(git rev-parse HEAD:riscv-gnu-toolchain)"
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
 
       - name: Remove unneeded frameworks to recover disk space
         shell: bash
