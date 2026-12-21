@@ -140,6 +140,15 @@ jobs:
 
       - name: Make cache zip
         run: |
+          # Keep the #pragma GCC dependency fixture stable across checkouts.
+          # Both mtimes are preserved in the archive used by the test jobs.
+          cpp=gcc/gcc/testsuite/gcc.dg/cpp
+          if [[ -f $cpp/_Pragma3.c && -f $cpp/mi1c.h &&
+                $cpp/_Pragma3.c -ot $cpp/mi1c.h &&
+                ! -L $cpp/mi1c.h && ! -L $cpp/_Pragma3.c &&
+                $(realpath "$cpp") == "$PWD/$cpp" ]]; then
+            touch -chm -r "$cpp/mi1c.h" "$cpp/_Pragma3.c"
+          fi
           zip -r cache.zip .git binutils dejagnu gcc gdb glibc newlib qemu
 
       # Use artifact rather than cache since cache downloads are flaky/hang.
