@@ -74917,3 +74917,43 @@ f98fb4d062de2d21dbaef50ca886c78ada763891,2026-12-20 13:16:09 -0800,newlib-rv64im
 4b1c52721d344f2824f6da2dd7634645cc47fb27,2026-12-21 14:25:46 +0800,newlib-rv64imac_zba_zbb_zbc_zbs lp64 medlow multilib -gcc,newlib,rv64imac_zba_zbb_zbc_zbs lp64 medlow multilib ,gcc,162,2133
 4b1c52721d344f2824f6da2dd7634645cc47fb27,2026-12-21 14:25:46 +0800,newlib-rv64imc_zba_zbb_zbc_zbs lp64 medlow multilib -gcc,newlib,rv64imc_zba_zbb_zbc_zbs lp64 medlow multilib ,gcc,164,2117
 4b1c52721d344f2824f6da2dd7634645cc47fb27,2026-12-21 14:25:46 +0800,newlib-rv64imc_zba_zbb_zbc_zbs_zicsr_zifencei lp64 medlow multilib -gcc,newlib,rv64imc_zba_zbb_zbc_zbs_zicsr_zifencei lp64 medlow multilib ,gcc,164,2117
+382d1f4d7593d558efed88536d3315aca3182104,2026-12-21 16:06:46 +0100,newlib-rv32imac_zba_zbb_zbc_zbs ilp32 medlow multilib -g++,newlib,rv32imac_zba_zbb_zbc_zbs ilp32 medlow multilib ,g++,28,991
+382d1f4d7593d558efed88536d3315aca3182104,2026-12-21 16:06:46 +0100,newlib-rv32imc_zba_zbb_zbc_zbs ilp32 medlow multilib -g++,newlib,rv32imc_zba_zbb_zbc_zbs ilp32 medlow multilib ,g++,28,991
+382d1f4d7593d558efed88536d3315aca3182104,2026-12-21 16:06:46 +0100,newlib-rv32imc_zba_zbb_zbc_zbs_zicsr_zifencei ilp32 medlow multilib -g++,newlib,rv32imc_zba_zbb_zbc_zbs_zicsr_zifencei ilp32 medlow multilib ,g++,28,991
+382d1f4d7593d558efed88536d3315aca3182104,2026-12-21 16:06:46 +0100,newlib-rv64imac_zba_zbb_zbc_zbs lp64 medlow multilib -g++,newlib,rv64imac_zba_zbb_zbc_zbs lp64 medlow multilib ,g++,27,987
+382d1f4d7593d558efed88536d3315aca3182104,2026-12-21 16:06:46 +0100,newlib-rv64imc_zba_zbb_zbc_zbs lp64 medlow multilib -g++,newlib,rv64imc_zba_zbb_zbc_zbs lp64 medlow multilib ,g++,27,987
+382d1f4d7593d558efed88536d3315aca3182104,2026-12-21 16:06:46 +0100,newlib-rv64imc_zba_zbb_zbc_zbs_zicsr_zifencei lp64 medlow multilib -g++,newlib,rv64imc_zba_zbb_zbc_zbs_zicsr_zifencei lp64 medlow multilib ,g++,27,987
+382d1f4d7593d558efed88536d3315aca3182104,2026-12-21 16:06:46 +0100,newlib-rv32imac_zba_zbb_zbc_zbs ilp32 medlow multilib -gcc,newlib,rv32imac_zba_zbb_zbc_zbs ilp32 medlow multilib ,gcc,168,2164
+382d1f4d7593d558efed88536d3315aca3182104,2026-12-21 16:06:46 +0100,newlib-rv32imc_zba_zbb_zbc_zbs ilp32 medlow multilib -gcc,newlib,rv32imc_zba_zbb_zbc_zbs ilp32 medlow multilib ,gcc,173,2174
+382d1f4d7593d558efed88536d3315aca3182104,2026-12-21 16:06:46 +0100,newlib-rv32imc_zba_zbb_zbc_zbs_zicsr_zifencei ilp32 medlow multilib -gcc,newlib,rv32imc_zba_zbb_zbc_zbs_zicsr_zifencei ilp32 medlow multilib ,gcc,173,2174
+382d1f4d7593d558efed88536d3315aca3182104,2026-12-21 16:06:46 +0100,newlib-rv64imac_zba_zbb_zbc_zbs lp64 medlow multilib -gcc,newlib,rv64imac_zba_zbb_zbc_zbs lp64 medlow multilib ,gcc,162,2133
+382d1f4d7593d558efed88536d3315aca3182104,2026-12-21 16:06:46 +0100,newlib-rv64imc_zba_zbb_zbc_zbs lp64 medlow multilib -gcc,newlib,rv64imc_zba_zbb_zbc_zbs lp64 medlow multilib ,gcc,164,2117
+382d1f4d7593d558efed88536d3315aca3182104,2026-12-21 16:06:46 +0100,newlib-rv64imc_zba_zbb_zbc_zbs_zicsr_zifencei lp64 medlow multilib -gcc,newlib,rv64imc_zba_zbb_zbc_zbs_zicsr_zifencei lp64 medlow multilib ,gcc,164,2117
+382d1f4d7593d558efed88536d3315aca3182104,2026-12-21 16:06:46 +0100,newlib-rv64gc lp64d medlow -gcc,newlib,rv64gc lp64d medlow ,gcc,119,1931
+382d1f4d7593d558efed88536d3315aca3182104,2026-12-21 16:06:46 +0100,newlib-rv64gc lp64d medlow -g++,newlib,rv64gc lp64d medlow ,g++,25,985
+382d1f4d7593d558efed88536d3315aca3182104,2026-12-21 16:06:46 +0100,newlib-rv32imac ilp32 medlow multilib -g++,newlib,rv32imac ilp32 medlow multilib ,g++,28,991
+382d1f4d7593d558efed88536d3315aca3182104,2026-12-21 16:06:46 +0100,newlib-rv32imc ilp32 medlow multilib -g++,newlib,rv32imc ilp32 medlow multilib ,g++,28,991
+382d1f4d7593d558efed88536d3315aca3182104,2026-12-21 16:06:46 +0100,newlib-rv32imc_zicsr_zifencei ilp32 medlow multilib -g++,newlib,rv32imc_zicsr_zifencei ilp32 medlow multilib ,g++,28,991
+382d1f4d7593d558efed88536d3315aca3182104,2026-12-21 16:06:46 +0100,newlib-rv64imac lp64 medlow multilib -g++,newlib,rv64imac lp64 medlow multilib ,g++,27,987
+382d1f4d7593d558efed88536d3315aca3182104,2026-12-21 16:06:46 +0100,newlib-rv64imc lp64 medlow multilib -g++,newlib,rv64imc lp64 medlow multilib ,g++,27,987
+382d1f4d7593d558efed88536d3315aca3182104,2026-12-21 16:06:46 +0100,newlib-rv64imc_zicsr_zifencei lp64 medlow multilib -g++,newlib,rv64imc_zicsr_zifencei lp64 medlow multilib ,g++,27,987
+382d1f4d7593d558efed88536d3315aca3182104,2026-12-21 16:06:46 +0100,newlib-rv32imac ilp32 medlow multilib -gcc,newlib,rv32imac ilp32 medlow multilib ,gcc,131,1980
+382d1f4d7593d558efed88536d3315aca3182104,2026-12-21 16:06:46 +0100,newlib-rv32imc ilp32 medlow multilib -gcc,newlib,rv32imc ilp32 medlow multilib ,gcc,136,1990
+382d1f4d7593d558efed88536d3315aca3182104,2026-12-21 16:06:46 +0100,newlib-rv32imc_zicsr_zifencei ilp32 medlow multilib -gcc,newlib,rv32imc_zicsr_zifencei ilp32 medlow multilib ,gcc,136,1990
+382d1f4d7593d558efed88536d3315aca3182104,2026-12-21 16:06:46 +0100,newlib-rv64imac lp64 medlow multilib -gcc,newlib,rv64imac lp64 medlow multilib ,gcc,122,1941
+382d1f4d7593d558efed88536d3315aca3182104,2026-12-21 16:06:46 +0100,newlib-rv64imc lp64 medlow multilib -gcc,newlib,rv64imc lp64 medlow multilib ,gcc,124,1925
+382d1f4d7593d558efed88536d3315aca3182104,2026-12-21 16:06:46 +0100,newlib-rv64imc_zicsr_zifencei lp64 medlow multilib -gcc,newlib,rv64imc_zicsr_zifencei lp64 medlow multilib ,gcc,124,1925
+382d1f4d7593d558efed88536d3315aca3182104,2026-12-21 16:06:46 +0100,newlib-rv32gcv ilp32d medlow multilib -g++,newlib,rv32gcv ilp32d medlow multilib ,g++,29,994
+382d1f4d7593d558efed88536d3315aca3182104,2026-12-21 16:06:46 +0100,newlib-rv64gcv lp64d medlow multilib -g++,newlib,rv64gcv lp64d medlow multilib ,g++,26,988
+382d1f4d7593d558efed88536d3315aca3182104,2026-12-21 16:06:46 +0100,newlib-rv64gcv_zvbb_zvbc_zvkg_zvkn_zvknc_zvkned_zvkng_zvknha_zvknhb_zvks_zvksc_zvksed_zvksg_zvksh_zvkt lp64d medlow multilib -g++,newlib,rv64gcv_zvbb_zvbc_zvkg_zvkn_zvknc_zvkned_zvkng_zvknha_zvknhb_zvks_zvksc_zvksed_zvksg_zvksh_zvkt lp64d medlow multilib ,g++,26,988
+382d1f4d7593d558efed88536d3315aca3182104,2026-12-21 16:06:46 +0100,newlib-rv64imafdcv_zicond_zawrs_zbc_zvkng_zvksg_zvbb_zvbc_zicsr_zba_zbb_zbs_zicbom_zicbop_zicboz_zfhmin_zkt lp64d medlow multilib -g++,newlib,rv64imafdcv_zicond_zawrs_zbc_zvkng_zvksg_zvbb_zvbc_zicsr_zba_zbb_zbs_zicbom_zicbop_zicboz_zfhmin_zkt lp64d medlow multilib ,g++,26,988
+382d1f4d7593d558efed88536d3315aca3182104,2026-12-21 16:06:46 +0100,newlib-rv32gcv ilp32d medlow multilib -gcc,newlib,rv32gcv ilp32d medlow multilib ,gcc,221,2307
+382d1f4d7593d558efed88536d3315aca3182104,2026-12-21 16:06:46 +0100,newlib-rv64gcv lp64d medlow multilib -gcc,newlib,rv64gcv lp64d medlow multilib ,gcc,171,2038
+382d1f4d7593d558efed88536d3315aca3182104,2026-12-21 16:06:46 +0100,newlib-rv64gcv_zvbb_zvbc_zvkg_zvkn_zvknc_zvkned_zvkng_zvknha_zvknhb_zvks_zvksc_zvksed_zvksg_zvksh_zvkt lp64d medlow multilib -gcc,newlib,rv64gcv_zvbb_zvbc_zvkg_zvkn_zvknc_zvkned_zvkng_zvknha_zvknhb_zvks_zvksc_zvksed_zvksg_zvksh_zvkt lp64d medlow multilib ,gcc,171,2038
+382d1f4d7593d558efed88536d3315aca3182104,2026-12-21 16:06:46 +0100,newlib-rv64imafdcv_zicond_zawrs_zbc_zvkng_zvksg_zvbb_zvbc_zicsr_zba_zbb_zbs_zicbom_zicbop_zicboz_zfhmin_zkt lp64d medlow multilib -gcc,newlib,rv64imafdcv_zicond_zawrs_zbc_zvkng_zvksg_zvbb_zvbc_zicsr_zba_zbb_zbs_zicbom_zicbop_zicboz_zfhmin_zkt lp64d medlow multilib ,gcc,174,2043
+382d1f4d7593d558efed88536d3315aca3182104,2026-12-21 16:06:46 +0100,newlib-rv32gc_zba_zbb_zbc_zbs ilp32d medlow -gcc,newlib,rv32gc_zba_zbb_zbc_zbs ilp32d medlow ,gcc,166,2155
+382d1f4d7593d558efed88536d3315aca3182104,2026-12-21 16:06:46 +0100,newlib-rv32gc_zba_zbb_zbc_zbs ilp32d medlow -g++,newlib,rv32gc_zba_zbb_zbc_zbs ilp32d medlow ,g++,28,991
+382d1f4d7593d558efed88536d3315aca3182104,2026-12-21 16:06:46 +0100,newlib-rv64gc_zba_zbb_zbc_zbs lp64d medlow -gcc,newlib,rv64gc_zba_zbb_zbc_zbs lp64d medlow ,gcc,118,1917
+382d1f4d7593d558efed88536d3315aca3182104,2026-12-21 16:06:46 +0100,newlib-rv64gc_zba_zbb_zbc_zbs lp64d medlow -g++,newlib,rv64gc_zba_zbb_zbc_zbs lp64d medlow ,g++,25,985
+382d1f4d7593d558efed88536d3315aca3182104,2026-12-21 16:06:46 +0100,newlib-rv32gc ilp32d medlow -gcc,newlib,rv32gc ilp32d medlow ,gcc,127,1956
+382d1f4d7593d558efed88536d3315aca3182104,2026-12-21 16:06:46 +0100,newlib-rv32gc ilp32d medlow -g++,newlib,rv32gc ilp32d medlow ,g++,28,991
