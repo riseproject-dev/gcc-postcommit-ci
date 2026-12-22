@@ -57443,3 +57443,27 @@ d07eac42830221f7e5df59cb54d2aebb76195d56,2026-12-21 22:23:28 +0100,linux-rv32gc_
 d07eac42830221f7e5df59cb54d2aebb76195d56,2026-12-21 22:23:28 +0100,linux-rv64gc lp64d medlow -gcc,linux,rv64gc lp64d medlow ,gcc,3,10
 d07eac42830221f7e5df59cb54d2aebb76195d56,2026-12-21 22:23:28 +0100,linux-rv64gc lp64d medlow -g++,linux,rv64gc lp64d medlow ,g++,1,3
 d07eac42830221f7e5df59cb54d2aebb76195d56,2026-12-21 22:23:28 +0100,linux-rv64gc lp64d medlow -gfortran,linux,rv64gc lp64d medlow ,gfortran,3,14
+0143c385be2a2a94f0332e38c1a35231bde7e197,2026-12-22 01:22:57 +0000,linux-rv32gcv ilp32d medlow multilib -g++,linux,rv32gcv ilp32d medlow multilib ,g++,4,9
+0143c385be2a2a94f0332e38c1a35231bde7e197,2026-12-22 01:22:57 +0000,linux-rv64gcv lp64d medlow multilib -g++,linux,rv64gcv lp64d medlow multilib ,g++,1,3
+0143c385be2a2a94f0332e38c1a35231bde7e197,2026-12-22 01:22:57 +0000,linux-rv64gcv_zvbb_zvbc_zvkg_zvkn_zvknc_zvkned_zvkng_zvknha_zvknhb_zvks_zvksc_zvksed_zvksg_zvksh_zvkt lp64d medlow multilib -g++,linux,rv64gcv_zvbb_zvbc_zvkg_zvkn_zvknc_zvkned_zvkng_zvknha_zvknhb_zvks_zvksc_zvksed_zvksg_zvksh_zvkt lp64d medlow multilib ,g++,1,3
+0143c385be2a2a94f0332e38c1a35231bde7e197,2026-12-22 01:22:57 +0000,linux-rv64imafdcv_zicond_zawrs_zbc_zvkng_zvksg_zvbb_zvbc_zicsr_zba_zbb_zbs_zicbom_zicbop_zicboz_zfhmin_zkt lp64d medlow multilib -g++,linux,rv64imafdcv_zicond_zawrs_zbc_zvkng_zvksg_zvbb_zvbc_zicsr_zba_zbb_zbs_zicbom_zicbop_zicboz_zfhmin_zkt lp64d medlow multilib ,g++,1,3
+0143c385be2a2a94f0332e38c1a35231bde7e197,2026-12-22 01:22:57 +0000,linux-rv32gcv ilp32d medlow multilib -gfortran,linux,rv32gcv ilp32d medlow multilib ,gfortran,114,124
+0143c385be2a2a94f0332e38c1a35231bde7e197,2026-12-22 01:22:57 +0000,linux-rv64gcv lp64d medlow multilib -gfortran,linux,rv64gcv lp64d medlow multilib ,gfortran,3,13
+0143c385be2a2a94f0332e38c1a35231bde7e197,2026-12-22 01:22:57 +0000,linux-rv64gcv_zvbb_zvbc_zvkg_zvkn_zvknc_zvkned_zvkng_zvknha_zvknhb_zvks_zvksc_zvksed_zvksg_zvksh_zvkt lp64d medlow multilib -gfortran,linux,rv64gcv_zvbb_zvbc_zvkg_zvkn_zvknc_zvkned_zvkng_zvknha_zvknhb_zvks_zvksc_zvksed_zvksg_zvksh_zvkt lp64d medlow multilib ,gfortran,3,13
+0143c385be2a2a94f0332e38c1a35231bde7e197,2026-12-22 01:22:57 +0000,linux-rv64imafdcv_zicond_zawrs_zbc_zvkng_zvksg_zvbb_zvbc_zicsr_zba_zbb_zbs_zicbom_zicbop_zicboz_zfhmin_zkt lp64d medlow multilib -gfortran,linux,rv64imafdcv_zicond_zawrs_zbc_zvkng_zvksg_zvbb_zvbc_zicsr_zba_zbb_zbs_zicbom_zicbop_zicboz_zfhmin_zkt lp64d medlow multilib ,gfortran,3,13
+0143c385be2a2a94f0332e38c1a35231bde7e197,2026-12-22 01:22:57 +0000,linux-rv32gcv ilp32d medlow multilib -gcc,linux,rv32gcv ilp32d medlow multilib ,gcc,28,99
+0143c385be2a2a94f0332e38c1a35231bde7e197,2026-12-22 01:22:57 +0000,linux-rv64gcv lp64d medlow multilib -gcc,linux,rv64gcv lp64d medlow multilib ,gcc,14,29
+0143c385be2a2a94f0332e38c1a35231bde7e197,2026-12-22 01:22:57 +0000,linux-rv64gcv_zvbb_zvbc_zvkg_zvkn_zvknc_zvkned_zvkng_zvknha_zvknhb_zvks_zvksc_zvksed_zvksg_zvksh_zvkt lp64d medlow multilib -gcc,linux,rv64gcv_zvbb_zvbc_zvkg_zvkn_zvknc_zvkned_zvkng_zvknha_zvknhb_zvks_zvksc_zvksed_zvksg_zvksh_zvkt lp64d medlow multilib ,gcc,14,29
+0143c385be2a2a94f0332e38c1a35231bde7e197,2026-12-22 01:22:57 +0000,linux-rv64imafdcv_zicond_zawrs_zbc_zvkng_zvksg_zvbb_zvbc_zicsr_zba_zbb_zbs_zicbom_zicbop_zicboz_zfhmin_zkt lp64d medlow multilib -gcc,linux,rv64imafdcv_zicond_zawrs_zbc_zvkng_zvksg_zvbb_zvbc_zicsr_zba_zbb_zbs_zicbom_zicbop_zicboz_zfhmin_zkt lp64d medlow multilib ,gcc,14,29
+0143c385be2a2a94f0332e38c1a35231bde7e197,2026-12-22 01:22:57 +0000,linux-rv32gc ilp32d medlow -gfortran,linux,rv32gc ilp32d medlow ,gfortran,113,123
+0143c385be2a2a94f0332e38c1a35231bde7e197,2026-12-22 01:22:57 +0000,linux-rv32gc ilp32d medlow -gcc,linux,rv32gc ilp32d medlow ,gcc,14,58
+0143c385be2a2a94f0332e38c1a35231bde7e197,2026-12-22 01:22:57 +0000,linux-rv32gc ilp32d medlow -g++,linux,rv32gc ilp32d medlow ,g++,4,9
+0143c385be2a2a94f0332e38c1a35231bde7e197,2026-12-22 01:22:57 +0000,linux-rv32gc_zba_zbb_zbc_zbs ilp32d medlow -gfortran,linux,rv32gc_zba_zbb_zbc_zbs ilp32d medlow ,gfortran,113,123
+0143c385be2a2a94f0332e38c1a35231bde7e197,2026-12-22 01:22:57 +0000,linux-rv32gc_zba_zbb_zbc_zbs ilp32d medlow -gcc,linux,rv32gc_zba_zbb_zbc_zbs ilp32d medlow ,gcc,14,58
+0143c385be2a2a94f0332e38c1a35231bde7e197,2026-12-22 01:22:57 +0000,linux-rv32gc_zba_zbb_zbc_zbs ilp32d medlow -g++,linux,rv32gc_zba_zbb_zbc_zbs ilp32d medlow ,g++,4,9
+0143c385be2a2a94f0332e38c1a35231bde7e197,2026-12-22 01:22:57 +0000,linux-rv64gc lp64d medlow -gcc,linux,rv64gc lp64d medlow ,gcc,3,10
+0143c385be2a2a94f0332e38c1a35231bde7e197,2026-12-22 01:22:57 +0000,linux-rv64gc lp64d medlow -g++,linux,rv64gc lp64d medlow ,g++,1,3
+0143c385be2a2a94f0332e38c1a35231bde7e197,2026-12-22 01:22:57 +0000,linux-rv64gc lp64d medlow -gfortran,linux,rv64gc lp64d medlow ,gfortran,3,14
+0143c385be2a2a94f0332e38c1a35231bde7e197,2026-12-22 01:22:57 +0000,linux-rv64gc_zba_zbb_zbc_zbs lp64d medlow -gfortran,linux,rv64gc_zba_zbb_zbc_zbs lp64d medlow ,gfortran,3,14
+0143c385be2a2a94f0332e38c1a35231bde7e197,2026-12-22 01:22:57 +0000,linux-rv64gc_zba_zbb_zbc_zbs lp64d medlow -gcc,linux,rv64gc_zba_zbb_zbc_zbs lp64d medlow ,gcc,3,10
+0143c385be2a2a94f0332e38c1a35231bde7e197,2026-12-22 01:22:57 +0000,linux-rv64gc_zba_zbb_zbc_zbs lp64d medlow -g++,linux,rv64gc_zba_zbb_zbc_zbs lp64d medlow ,g++,1,3
