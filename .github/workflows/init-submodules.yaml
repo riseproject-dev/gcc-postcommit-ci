@@ -139,27 +139,17 @@ jobs:
           key: ${{ steps.retrieve-cache.outputs.cache-primary-key }}
 
       - name: Make cache zip
-        run: |
-          # Keep the #pragma GCC dependency fixture stable across checkouts.
-          # Both mtimes are preserved in the archive used by the test jobs.
-          cpp=gcc/gcc/testsuite/gcc.dg/cpp
-          if [[ -f $cpp/_Pragma3.c && -f $cpp/mi1c.h &&
-                $cpp/_Pragma3.c -ot $cpp/mi1c.h &&
-                ! -L $cpp/mi1c.h && ! -L $cpp/_Pragma3.c &&
-                $(realpath "$cpp") == "$PWD/$cpp" ]]; then
-            touch -chm -r "$cpp/mi1c.h" "$cpp/_Pragma3.c"
-          fi
-          zip -r cache.zip .git binutils dejagnu gcc gdb glibc newlib qemu
+        env:
+          PREFIX: ${{ inputs.prefix }}
+        run: bash ../scripts/archive_sources.sh
 
-      # Use artifact rather than cache since cache downloads are flaky/hang.
-      # Artifacts are reliable but ~30 min slower to set up.
-      # Setup is done on one runner, so this isn't a show stopper.
-      - name: Upload git cache
+      - name: Upload the source snapshot
         uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.prefix }}gcc-sources-${{ steps.gcc-hash.outputs.gcchash }}
           path: |
             riscv-gnu-toolchain/cache.zip
+          compression-level: 0
           retention-days: 5
 
     outputs:
