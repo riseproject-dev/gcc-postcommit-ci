@@ -85,7 +85,17 @@ labels: `self-hosted`, `linux`, `x64`, and `rise-gcc-ci` (plus `ping` for the
 Patchwork polling runner). Never attach the generic label set to a shared
 organization runner.
 
-## Linux Bitmanip timing trial
+## Linux timing trials
+
+To test a single plain Linux target, set `RISE_LINUX_GC_PILOT` to the full
+head SHA of a reviewed same-repository PR followed by `:rv64gc-lp64d` or
+`:rv32gc-ilp32d`. Re-run Staging for that revision, then remove the variable.
+The pilot leaves scheduled trunk and manual builds unchanged. A Bitmanip
+trial on the same SHA takes precedence.
+
+Compare the Staging job summary with the matching GCC baseline. Check all
+twelve sum archives, board coverage and timeouts. Include time waiting for
+the pool when comparing the last target in each run.
 
 By default the four multilib builds run on the RISE pool and all eight
 non-multilib builds start on GitHub-hosted workers. To measure Linux RV32 and

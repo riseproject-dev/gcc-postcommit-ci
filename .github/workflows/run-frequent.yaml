@@ -68,17 +68,22 @@ jobs:
       gcchash: ${{ needs.init-submodules.outputs.gcchash }}
       multilib: ${{ matrix.multilib }}
       multitarget: ${{ github.event.inputs.multi_target }}
-      # Trial a single same-repository Staging revision before opting in on
-      # scheduled trunk. Keep manual revisions and bisects on their usual path.
+      # Pilot one plain GC target on a reviewed Staging revision. Keep
+      # scheduled routing independent of this one-off timing experiment.
       run_on_self_hosted: >-
         ${{ matrix.mode == 'linux' &&
-            (matrix.target == 'rv32gc_zba_zbb_zbc_zbs-ilp32d' ||
-             matrix.target == 'rv64gc_zba_zbb_zbc_zbs-lp64d') &&
             ((github.workflow == 'Staging' && github.event_name == 'pull_request' &&
               github.event.pull_request.head.repo.full_name == github.repository &&
-              vars.RISE_LINUX_BITMANIP != '' &&
-              vars.RISE_LINUX_BITMANIP == github.event.pull_request.head.sha) ||
+              github.event.pull_request.head.sha != '' &&
+              ((vars.RISE_LINUX_BITMANIP == github.event.pull_request.head.sha &&
+                (matrix.target == 'rv32gc_zba_zbb_zbc_zbs-ilp32d' ||
+                 matrix.target == 'rv64gc_zba_zbb_zbc_zbs-lp64d')) ||
+               (vars.RISE_LINUX_BITMANIP != github.event.pull_request.head.sha &&
+                (matrix.target == 'rv32gc-ilp32d' || matrix.target == 'rv64gc-lp64d') &&
+                vars.RISE_LINUX_GC_PILOT == format('{0}:{1}', github.event.pull_request.head.sha, matrix.target)))) ||
              (github.workflow == 'Run-Frequent' && github.event_name == 'schedule' &&
+              (matrix.target == 'rv32gc_zba_zbb_zbc_zbs-ilp32d' ||
+               matrix.target == 'rv64gc_zba_zbb_zbc_zbs-lp64d') &&
               github.ref == 'refs/heads/main' && vars.RISE_LINUX_BITMANIP == 'trunk')) }}
       prefix: ''
 

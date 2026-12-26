@@ -119,6 +119,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Compare target timings
+        if: env.TRUNK_STATUS == 'true'
+        continue-on-error: true
+        working-directory: ./
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/trunk_timings.py >> "$GITHUB_STEP_SUMMARY"
+
       - name: Setup env
         id: setup-env
         uses: ./.github/actions/common/setup-env

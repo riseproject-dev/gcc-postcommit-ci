@@ -8,9 +8,11 @@ archive="$tmp/artifact.zip"
 artifact_id=
 archive_size=
 archive_digest=
+# Keep the original three 45-minute transfers as the overall time budget.
+deadline=$((SECONDS + 3 * 2700))
 
 restore() {
-    local metadata id size digest name bytes=0 code result=0
+    local metadata id size digest name bytes=0 code result=0 remaining
     if [[ -z "$artifact_id" ]]; then
         metadata=$(timeout -k 5s 60s gh api --method GET \
             "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" -f "name=$SOURCE_ARTIFACT" \
@@ -26,18 +28,22 @@ restore() {
     fi
     if [[ -f "$archive" ]]; then bytes=$(stat -c %s "$archive"); fi
     if (( bytes < archive_size )); then
+        remaining=$((deadline - SECONDS))
+        if (( remaining <= 0 )); then return 1; fi
+        if (( remaining > 2700 )); then remaining=2700; fi
         echo "Downloading artifact $artifact_id from byte $bytes of $archive_size."
         # Each request obtains a new signed URL. curl strips Authorization
         # when following the redirect to the storage host.
         code=$(printf 'Authorization: Bearer %s\n' "${GH_TOKEN:?}" | \
             curl --disable --silent --show-error --fail --location \
                 --proto '=https' --proto-redir '=https' --header @- \
-                --connect-timeout 20 --speed-time 120 --speed-limit 1024 --max-time 2700 \
+                --connect-timeout 20 --speed-time 120 --speed-limit 1024 --max-time "$remaining" \
                 --continue-at - --output "$archive" --write-out '%{http_code}' \
                 "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact_id/zip") || result=$?
         if (( result != 0 )); then
             if (( result == 33 )) || [[ "$code" == 416 ]]; then rm -f -- "$archive"; fi
-            return 1
+            # A connection can close after the final byte. Verify it below.
+            [[ -f "$archive" && $(stat -c %s "$archive") == "$archive_size" ]] || return 1
         fi
     fi
     bytes=$(stat -c %s "$archive") || return 1
@@ -55,12 +61,24 @@ restore() {
     mv -- "$tmp/cache.zip" cache.zip
 }
 
-for attempt in 1 2 3; do
+# Retry a growing partial ZIP without making healthy targets rebuild. Bound
+# both the total attempts and consecutive failures without usable progress.
+stalls=0
+previous=0
+for ((attempt = 1; attempt <= 8; attempt++)); do
     if restore; then exit 0; fi
-    if (( attempt < 3 )); then
-        printf 'Source download attempt %d failed; retrying.\n' "$attempt" >&2
-        sleep "$((attempt * 10))"
+    saved=0
+    if [[ -f "$archive" ]]; then saved=$(stat -c %s "$archive"); fi
+    if (( saved > previous && saved < archive_size )); then
+        stalls=0
+    else
+        stalls=$((stalls + 1))
     fi
+    previous=$saved
+    delay=$((10 * (stalls + 1)))
+    if (( stalls >= 3 || attempt == 8 || SECONDS + delay >= deadline )); then break; fi
+    printf 'Source download attempt %d failed, retrying from %d bytes.\n' "$attempt" "$saved" >&2
+    sleep "$delay"
 done
-echo 'Source download failed after three attempts.' >&2
+echo "::error::Source restore failed after $attempt attempts ($saved of ${archive_size:-unknown} bytes saved)." >&2
 exit 1
