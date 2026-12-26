@@ -39,6 +39,16 @@ their own labels and can coexist with verified regressions on another target.
 The per-revision status issues continue to serve as the dashboard history and
 as baseline records for pre-commit.
 
+### Skipped scheduled runs
+
+A scheduled `Run-Frequent` run stops after `trunk-changes` when trunk has
+nothing new since the last successful scheduled run: either the same GCC
+revision, or only `gcc/DATESTAMP` and `ChangeLog` updates. It creates no status
+issue. The job summary gives the reason and the tested revision. A change to
+the toolchain pin, workflows, scripts, configure scripts or allowlists still
+starts a full run, and so does an error in the check. Re-run a skipped run to
+test it anyway. Manual runs, Staging and bisects are never skipped.
+
 ## New Regression Triage
 
 1. Re-run or reproduce the failure on current GCC trunk. Do not report a bug

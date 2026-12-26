@@ -40,7 +40,29 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Always run this job. If it were skipped, every job after it would be too.
+  trunk-changes:
+    runs-on: ubuntu-24.04
+    outputs:
+      skip: ${{ steps.check.outputs.skip }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+
+      # Re-run a skipped run to test it anyway.
+      - name: Skip a revision with nothing new to test
+        id: check
+        if: ${{ github.event_name == 'schedule' && github.workflow == 'Run-Frequent' && github.run_attempt == 1 }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/trunk_changes.py
+
   init-submodules:
+    needs: [trunk-changes]
+    if: ${{ needs.trunk-changes.outputs.skip != 'true' }}
     uses: ./.github/workflows/init-submodules.yaml
     with:
       prefix: ''
@@ -134,8 +156,9 @@ jobs:
       prefix: ''
 
   summarize:
-    if: "!cancelled()" # Generate github issues even when some (or all) targets fail to build
-    needs: [init-submodules, creg, cmreg-self-hosted, cmreg-self-hosted-uc]
+    # Generate github issues even when some (or all) targets fail to build
+    if: ${{ !cancelled() && needs.trunk-changes.outputs.skip != 'true' }}
+    needs: [trunk-changes, init-submodules, creg, cmreg-self-hosted, cmreg-self-hosted-uc]
     permissions:
       actions: read
       contents: read
