@@ -121,6 +121,21 @@ Only the explicit value `trunk` selects the same two targets for scheduled
 main builds. Unset the variable to restore the default on future runs.
 Manual builds, bisects, release jobs and Newlib keep their usual routing.
 
+## Test history
+
+After a successful scheduled trunk run, open the **Trunk test history**
+workflow summary. The read-only job checks for PASS → FAIL → PASS across
+three consecutive baseline reports within the latest twelve. It uses the
+middle report to select candidates and rechecks the original DejaGnu sums.
+Each occurrence must have a single outcome for the same target, tool,
+triple, board, driver and exact test options.
+
+Start with cases that passed on a separate run of the failing GCC revision.
+Check dependencies, runner and timeouts before drawing conclusions. A later
+GCC change can also fix a regression. Download `test-history.json` for the
+original sums, issue numbers, revisions and gaps. The newest failure needs
+a later baseline to qualify. This history never edits issues or allowlists.
+
 ## Flaky Tests And Allowlists
 
 An allowlist entry must include the observed symptom, affected target scope,

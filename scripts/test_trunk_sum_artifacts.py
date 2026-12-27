@@ -1,5 +1,6 @@
 import io
 import json
+import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -103,6 +104,20 @@ class TestSumArtifacts(unittest.TestCase):
             with self.assertRaisesRegex(artifacts.EvidenceUnavailable, "metadata"):
                 with artifacts.open_sum_artifact("owner/repo", self.report):
                     pass
+
+
+class ArtifactRequests(unittest.TestCase):
+    def test_transient_connection_failure_restarts_the_download(self):
+        error = subprocess.CalledProcessError(
+            1, "gh", stderr=b"error connecting to api.github.com"
+        )
+        output = io.BytesIO(b"truncated")
+        with patch.object(artifacts, "sleep"), patch.object(
+            subprocess, "run", side_effect=[error, subprocess.CompletedProcess("gh", 0)]
+        ) as request:
+            artifacts._api(["artifact"], output)
+        self.assertEqual(request.call_count, 2)
+        self.assertEqual(output.getvalue(), b"")
 
 
 if __name__ == "__main__":

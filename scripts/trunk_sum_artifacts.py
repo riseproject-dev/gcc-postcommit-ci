@@ -33,7 +33,8 @@ def _api(args, output=None):
             # gh stderr may contain a signed storage URL. Keep it out of issues.
             message = getattr(exc, "stderr", None) or b""
             transient = isinstance(exc, subprocess.TimeoutExpired) or re.search(
-                rb"timeout|timed out|deadline exceeded|EOF|connection reset|HTTP 5\d\d",
+                rb"timeout|timed out|deadline exceeded|EOF|connection reset|"
+                rb"error connecting to api\.github\.com|HTTP 5\d\d",
                 message,
                 re.IGNORECASE,
             )
@@ -127,7 +128,25 @@ def open_sum_artifact(repository, report_path):
             raise EvidenceUnavailable(
                 "no unique workflow run matches the filtered report"
             )
-        run_id = matches[0]
+        with open_run_sums(repository, matches[0], sum_name) as artifact:
+            yield artifact
+    except (
+        KeyError,
+        TypeError,
+        BadZipFile,
+        RuntimeError,
+        EOFError,
+        OSError,
+        zlib.error,
+    ) as exc:
+        raise EvidenceUnavailable(f"cannot read the artifacts for {name}") from exc
+
+
+@contextmanager
+def open_run_sums(repository, run_id, sum_name):
+    """Read one uniquely identified sum archive from its producing run."""
+    actions = f"repos/{repository}/actions"
+    try:
         sums = _find_artifacts(f"{actions}/runs/{run_id}/artifacts", sum_name)
         if len(sums) != 1:
             raise EvidenceUnavailable(
@@ -150,4 +169,4 @@ def open_sum_artifact(repository, report_path):
         OSError,
         zlib.error,
     ) as exc:
-        raise EvidenceUnavailable(f"cannot read the artifacts for {name}") from exc
+        raise EvidenceUnavailable(f"cannot read the artifacts for {sum_name}") from exc
