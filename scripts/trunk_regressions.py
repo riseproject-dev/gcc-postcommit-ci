@@ -66,7 +66,7 @@ def new_results(summary):
     return candidates
 
 
-def read_outcomes(lines, candidates, multilib):
+def read_outcomes(lines, candidates, multilib, *, case_names=frozenset()):
     """Keep only requested tests, preserving their raw board and .exp driver."""
     wanted = {(group, case) for group, case, _ in candidates}
     outcomes = defaultdict(lambda: defaultdict(Counter))
@@ -89,7 +89,7 @@ def read_outcomes(lines, candidates, multilib):
         elif driver and board:
             status, sep, case = line.partition(": ")
             key = (group, case)
-            if sep and status in RESULTS and key in wanted:
+            if sep and status in RESULTS and (key in wanted or case in case_names):
                 scope = (triple, board, driver)
                 outcomes[key][scope][status] += 1
                 if (

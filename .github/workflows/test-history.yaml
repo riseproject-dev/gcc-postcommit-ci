@@ -1,0 +1,41 @@
+name: Trunk test history
+
+on:
+  workflow_run:
+    workflows: [Run-Frequent]
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+  issues: read
+
+jobs:
+  history:
+    if: >-
+      github.repository == 'riseproject-dev/gcc-postcommit-ci' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'schedule'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+
+      - name: Check recent baseline results
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/trunk_history.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: test-history
+          path: test-history.json
+          if-no-files-found: error
+          retention-days: 90
