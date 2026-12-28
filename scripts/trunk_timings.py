@@ -49,6 +49,9 @@ def timings(records):
     if not groups:
         return
     yield "### Target timings in minutes"
+    start = min(j["created_at"] for group in groups.values() for j in group)
+    finish = max(j["completed_at"] for group in groups.values() for j in group)
+    yield f"From the first build request to the last target finish, {minutes(start, finish):.1f} minutes elapsed across {len(groups)} targets."
     yield "Elapsed includes the wait for a runner and handoff between jobs. The latest finish is first."
     yield ""
     yield "Target | Last job | Result | Runner wait | Testsuite | Elapsed"
