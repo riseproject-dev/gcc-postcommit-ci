@@ -24,6 +24,12 @@ with open('offsets', 'a') as log:
 count = len(Path('offsets').read_text().splitlines())
 mode = os.environ['MODE']
 assert 0 < int(args[args.index('--max-time') + 1]) <= 2700
+if mode in {'slow', 'too-slow', 'slow-stall'} and count <= 3:
+    percent = {'slow': 87, 'too-slow': 70, 'slow-stall': 87}[mode]
+    out.write_bytes(source[:len(source) * percent * count // 300])
+    sys.exit(28)
+if mode == 'slow-stall':
+    sys.exit(28)
 if mode == 'stalled':
     sys.exit(28)
 if mode == 'growing' or (mode == 'three-resets' and count <= 3):
@@ -80,6 +86,13 @@ class SourceDownloadTests(unittest.TestCase):
             GITHUB_RUN_ID="10",
             SOURCE_ARTIFACT="gcc-sources-example",
         )
+        if mode in {"slow", "too-slow", "slow-stall"}:
+            # Advance the shell clock between transfers without waiting hours.
+            clock = root / "clock"
+            clock.write_text(
+                "sleep() { SECONDS=$((2700 * $(wc -l <offsets) + 20)); }\n"
+            )
+            env["BASH_ENV"] = str(clock)
         result = subprocess.run(
             ["bash", str(SCRIPT)],
             cwd=root,
@@ -128,6 +141,19 @@ class SourceDownloadTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(cache, b"fixture source cache")
                 self.assertEqual(offsets, expected)
+
+    def test_only_a_nearly_finished_download_can_use_the_extra_transfer(self):
+        for mode, count in (("slow", 4), ("too-slow", 3), ("slow-stall", 4)):
+            with self.subTest(mode=mode):
+                result, cache, offsets = self.setup_fixture(mode)
+                self.assertEqual(len(offsets), count, result.stderr)
+                self.assertEqual(sorted(set(offsets)), offsets)
+                if mode == "slow":
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(cache, b"fixture source cache")
+                else:
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertEqual(cache, b"previous cache")
 
     def test_failure_preserves_previous_cache(self):
         for mode, options, expected in [
