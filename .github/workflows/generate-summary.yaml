@@ -7,6 +7,9 @@ name: Generate-Summary
 on:
   workflow_call:
     inputs:
+      full_matrix_succeeded:
+        type: boolean
+        default: false
       gcchash:
         required: true
         type: string
@@ -436,6 +439,7 @@ jobs:
         run: |
           ISSUE_LABELS=$(cat labels.txt)
           echo "issue_labels=$ISSUE_LABELS" >> $GITHUB_OUTPUT
+          valid_baseline=true
           IFS=',' read -r -a labels <<< $ISSUE_LABELS
           for label in "${labels[@]}"
           do
@@ -443,10 +447,11 @@ jobs:
                [[ "$label" == "testsuite-failure" ]] || \
                [[ "$label" == "invalid" ]];
             then
-              echo "valid_baseline=false" >> $GITHUB_OUTPUT
+              valid_baseline=false
               break
             fi
           done
+          echo "valid_baseline=$valid_baseline" >> "$GITHUB_OUTPUT"
 
       - name: Label aggregation preset
         id: label-aggregation-preset
@@ -663,10 +668,14 @@ jobs:
               body: 'Pull request: ${{ github.event.pull_request.html_url }}'
             })
 
-      # These three conditions should be equivalent, however, add them just in case
-      # we change something accidentally which breaks it
       - name: Add Valid-Baseline Label to New Issue
-        if: ${{ github.workflow == 'Run-Frequent' && inputs.prefix == '' && inputs.issue_hash_prefix == 'Testsuite Status' && steps.issue-labels.outputs.valid_baseline != 'false' }}
+        if: >-
+          ${{ github.workflow == 'Run-Frequent' && github.ref == 'refs/heads/main' &&
+              (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') &&
+              env.TRUNK_STATUS == 'true' && inputs.issue_num == '' &&
+              inputs.full_matrix_succeeded &&
+              needs.check-early-exit.result == 'success' && needs.compare-artifacts.result == 'success' &&
+              steps.issue-labels.outputs.valid_baseline == 'true' }}
         uses: ./.github/actions/common/save-label
         with:
           label: "'valid-baseline'"
