@@ -32,6 +32,7 @@ class TimingsTests(unittest.TestCase):
                 ]
             )
         )
+        self.assertIn("35.0 minutes elapsed across 2 targets", rows[1])
         self.assertEqual(
             rows[-2], "linux, rv64gc, non-multilib | test | success | 3.0 | 22.0 | 35.0"
         )

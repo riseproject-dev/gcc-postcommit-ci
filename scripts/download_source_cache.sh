@@ -8,8 +8,9 @@ archive="$tmp/artifact.zip"
 artifact_id=
 archive_size=
 archive_digest=
-# Keep the original three 45-minute transfers as the overall time budget.
-deadline=$((SECONDS + 3 * 2700))
+transfer=2700
+normal_deadline=$((SECONDS + 3 * transfer))
+deadline=$normal_deadline
 
 restore() {
     local metadata id size digest name bytes=0 code result=0 remaining
@@ -30,7 +31,7 @@ restore() {
     if (( bytes < archive_size )); then
         remaining=$((deadline - SECONDS))
         if (( remaining <= 0 )); then return 1; fi
-        if (( remaining > 2700 )); then remaining=2700; fi
+        if (( remaining > transfer )); then remaining=$transfer; fi
         echo "Downloading artifact $artifact_id from byte $bytes of $archive_size."
         # Each request obtains a new signed URL. curl strips Authorization
         # when following the redirect to the storage host.
@@ -69,8 +70,14 @@ for ((attempt = 1; attempt <= 8; attempt++)); do
     if restore; then exit 0; fi
     saved=0
     if [[ -f "$archive" ]]; then saved=$(stat -c %s "$archive"); fi
+    deadline=$normal_deadline
     if (( saved > previous && saved < archive_size )); then
         stalls=0
+        # One extra transfer can finish a slow but growing archive (#901).
+        # Anchor the limit to the original start, even across short reads.
+        if (( 4 * saved >= 3 * archive_size )); then
+            deadline=$((normal_deadline + transfer))
+        fi
     else
         stalls=$((stalls + 1))
     fi

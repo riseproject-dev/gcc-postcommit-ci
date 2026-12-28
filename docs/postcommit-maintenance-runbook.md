@@ -97,11 +97,15 @@ organization runner.
 
 ## Linux timing trials
 
-To test a single plain Linux target, set `RISE_LINUX_GC_PILOT` to the full
-head SHA of a reviewed same-repository PR followed by `:rv64gc-lp64d` or
-`:rv32gc-ilp32d`. Re-run Staging for that revision, then remove the variable.
-The pilot leaves scheduled trunk and manual builds unchanged. A Bitmanip
-trial on the same SHA takes precedence.
+Set `RISE_LINUX_GC_PILOT` to the full head SHA of a reviewed same-repository
+PR followed by `:rv64gc-lp64d`, `:rv32gc-ilp32d` or `:both`. Start Staging
+for that revision and remove the variable once the runner selection step
+has completed. A SHA applies only to that PR revision.
+
+After review, a maintainer can opt scheduled main builds into the same
+selection by replacing the SHA with `trunk`, for example `trunk:rv64gc-lp64d`.
+Clear the variable to return to the default on the next run. An active
+Bitmanip selection takes precedence, keeping at most two extra builds on RISE.
 
 Compare the Staging job summary with the matching GCC baseline. Check all
 twelve sum archives, board coverage and timeouts. Include time waiting for
