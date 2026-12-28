@@ -199,8 +199,11 @@ Create these labels before enabling schedules:
   corresponding workflows remain enabled.
 
 Baseline consumers accept only a strict `Testsuite Status <40-hex>` issue with
-the `valid-baseline` label. Staging, invalid, bisect, build-failure, and
-testsuite-failure issues must never be selected.
+the `valid-baseline` label. A failed target can still upload its summaries.
+Keep the report for diagnosis and only label a full trunk run on `main`
+when all build matrices and the comparison succeed. A new regression can
+still be a valid baseline. Exclude staging, invalid, bisect, build-failure,
+and testsuite-failure issues.
 
 ## Fuzzer Handover Gap
 

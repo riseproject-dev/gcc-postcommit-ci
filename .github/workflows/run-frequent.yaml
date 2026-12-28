@@ -162,6 +162,14 @@ jobs:
     uses: ./.github/workflows/generate-summary.yaml
     secrets: inherit
     with:
+      # A failed target can still leave a complete set of summary artifacts.
+      full_matrix_succeeded: >-
+        ${{ github.event.inputs.multi_target == '' &&
+            needs.trunk-changes.result == 'success' &&
+            needs.init-submodules.result == 'success' &&
+            needs.creg.result == 'success' &&
+            needs.cmreg-self-hosted.result == 'success' &&
+            needs.cmreg-self-hosted-uc.result == 'success' }}
       gcchash: ${{ needs.init-submodules.outputs.gcchash }}
       issue_num: ${{ inputs.issue_num }}
       issue_hash_prefix: Testsuite Status
