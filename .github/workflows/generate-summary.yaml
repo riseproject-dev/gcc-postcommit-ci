@@ -425,6 +425,15 @@ jobs:
           REPORT_SHA: ${{ inputs.gcchash }}
         run: python3 ../scripts/trunk_regressions.py --repo "$POSTCOMMIT_REPOSITORY" --sha "$REPORT_SHA"
 
+      - name: Group repeated trunk build crashes
+        if: env.TRUNK_STATUS == 'true'
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPORT_SHA: ${{ inputs.gcchash }}
+        run: python3 ../scripts/trunk_build_ice.py
+
       - name: Archive the complete trunk test report
         if: env.TRUNK_STATUS == 'true'
         continue-on-error: true
