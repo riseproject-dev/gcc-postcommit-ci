@@ -49,6 +49,18 @@ the toolchain pin, workflows, scripts, configure scripts or allowlists still
 starts a full run, and so does an error in the check. Re-run a skipped run to
 test it anyway. Manual runs, Staging and bisects are never skipped.
 
+### Repeated compiler crashes during builds
+
+For a trunk build failure, start with the build logs linked at the top of the
+report. The summary groups the first GCC ICE from each failed target by input
+file and line, GCC function and compiler source file. The assertion line can
+move between revisions. Check the previous matching report and any linked GCC
+bug before contacting upstream. A matching diagnostic is a lead for triage.
+
+If a log is missing or ambiguous, the original failure remains in the table.
+Each revision keeps its own report. Failed builds remain ineligible as
+baselines, and test regressions on the other targets still need review.
+
 ## New Regression Triage
 
 1. Re-run or reproduce the failure on current GCC trunk. Do not report a bug
