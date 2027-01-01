@@ -24,16 +24,17 @@ runs:
         shell: bash
         working-directory: riscv-gnu-toolchain
         run: |
-           gh run download --repo ${{ github.repository }} "${{ github.run_id }}" --name "${{ inputs.prefix }}gcc-${{ inputs.mode }}-${{ inputs.target }}-${{ inputs.gcchash }}-${{ inputs.multilib }}-stage2"
+          bash ../scripts/download_artifact.sh stage2
         env:
           GH_TOKEN: ${{ github.token }}
+          ARTIFACT_NAME: "${{ inputs.prefix }}gcc-${{ inputs.mode }}-${{ inputs.target }}-${{ inputs.gcchash }}-${{ inputs.multilib }}-stage2"
 
       - name: Unzip artifacts
         shell: bash
         working-directory: riscv-gnu-toolchain
         run: |
           unzip -n stage2.zip
-          rm -rf stage2.zip
+          rm -- stage2.zip
 
       # We need to use future timestamps since some stamps are generated during build process and invalidate the stamps here.
       # Future timestamps prevent that invalidation.

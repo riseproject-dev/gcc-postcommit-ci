@@ -69,8 +69,8 @@ jobs:
       - name: Restore submodules from cache
         env:
           GH_TOKEN: ${{ github.token }}
-          SOURCE_ARTIFACT: ${{ inputs.prefix }}gcc-sources-${{ inputs.gcchash }}
-        run: bash ../scripts/download_source_cache.sh
+          ARTIFACT_NAME: ${{ inputs.prefix }}gcc-sources-${{ inputs.gcchash }}
+        run: bash ../scripts/download_artifact.sh source
 
       - name: Restore submodules
         run: |
@@ -128,8 +128,8 @@ jobs:
       - name: Restore submodules from cache
         env:
           GH_TOKEN: ${{ github.token }}
-          SOURCE_ARTIFACT: ${{ inputs.prefix }}gcc-sources-${{ inputs.gcchash }}
-        run: bash ../scripts/download_source_cache.sh
+          ARTIFACT_NAME: ${{ inputs.prefix }}gcc-sources-${{ inputs.gcchash }}
+        run: bash ../scripts/download_artifact.sh source
 
       - name: Restore submodules
         run: |
@@ -156,6 +156,7 @@ jobs:
           sed -i "s/ --user / --user --break-system-packages /g" Makefile
 
       - name: Restore Stage2 Artifacts
+        timeout-minutes: 75
         uses: ./.github/actions/common/restore-stage-2
         with:
           mode: ${{ inputs.mode }}
@@ -217,8 +218,8 @@ jobs:
       - name: Restore submodules from cache
         env:
           GH_TOKEN: ${{ github.token }}
-          SOURCE_ARTIFACT: ${{ inputs.prefix }}gcc-sources-${{ inputs.gcchash }}
-        run: bash ../scripts/download_source_cache.sh
+          ARTIFACT_NAME: ${{ inputs.prefix }}gcc-sources-${{ inputs.gcchash }}
+        run: bash ../scripts/download_artifact.sh source
 
       - name: Restore submodules
         run: |
@@ -295,8 +296,8 @@ jobs:
       - name: Restore submodules from cache
         env:
           GH_TOKEN: ${{ github.token }}
-          SOURCE_ARTIFACT: ${{ inputs.prefix }}gcc-sources-${{ inputs.gcchash }}
-        run: bash ../scripts/download_source_cache.sh
+          ARTIFACT_NAME: ${{ inputs.prefix }}gcc-sources-${{ inputs.gcchash }}
+        run: bash ../scripts/download_artifact.sh source
 
       - name: Restore submodules
         run: |

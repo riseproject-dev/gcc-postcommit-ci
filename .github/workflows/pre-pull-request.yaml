@@ -50,22 +50,25 @@ jobs:
           cd "$RUNNER_TEMP/restore-input"
           echo 'RISE CI source-cache test' > source.txt
           zip -q cache.zip source.txt
+          zip -q stage2.zip cache.zip
 
       - uses: actions/upload-artifact@v4
         with:
           name: restore-fixture-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/restore-input/cache.zip
+          path: ${{ runner.temp }}/restore-input/*.zip
           retention-days: 1
 
       - name: Restore the fixture through the Actions artifact API
         env:
           GH_TOKEN: ${{ github.token }}
-          SOURCE_ARTIFACT: restore-fixture-${{ github.run_attempt }}
+          ARTIFACT_NAME: restore-fixture-${{ github.run_attempt }}
         run: |
           mkdir -p "$RUNNER_TEMP/restore-output"
           cd "$RUNNER_TEMP/restore-output"
-          bash "$GITHUB_WORKSPACE/scripts/download_source_cache.sh"
+          bash "$GITHUB_WORKSPACE/scripts/download_artifact.sh source"
           cmp cache.zip "$RUNNER_TEMP/restore-input/cache.zip"
+          bash "$GITHUB_WORKSPACE/scripts/download_artifact.sh" stage2
+          cmp stage2.zip "$RUNNER_TEMP/restore-input/stage2.zip"
 
       - name: Run pre-commit
         uses: pre-commit/action@v3.0.1
