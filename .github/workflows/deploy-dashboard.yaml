@@ -36,6 +36,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # A queued run can start after another deployment has advanced the branch.
+          ref: ${{ github.ref }}
 
       - name: Setup env
         uses: ./.github/actions/common/setup-env
@@ -81,10 +84,7 @@ jobs:
           python plot.py
 
       - name: Commit new data/site
-        uses: stefanzweifel/git-auto-commit-action@v6
-        with:
-          commit_message: 'CI: Update dashboard with latest runs'
-          file_pattern: 'dashboard/*'
+        run: bash scripts/publish_dashboard.sh
 
       # Deploy
       - name: Configure Pages
