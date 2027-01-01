@@ -48,6 +48,11 @@ def _api(args, output=None):
             sleep(1)
 
 
+def api_json(endpoint):
+    """Read metadata with the same transient retry as artifact downloads."""
+    return json.loads(_api([endpoint]))
+
+
 def _find_artifacts(endpoint, name):
     query = urlencode({"name": name, "per_page": 100})
     lines = _api([f"{endpoint}?{query}", "--paginate", "--jq", ".artifacts[] | @json"])

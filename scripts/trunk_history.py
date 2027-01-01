@@ -1,4 +1,4 @@
-"""Find PASS → FAIL → PASS sequences in adjacent production baselines."""
+"""Follow confirmed regressions on the next and newest production baselines."""
 
 from collections import defaultdict
 from dataclasses import dataclass
@@ -9,9 +9,8 @@ import os
 from pathlib import Path
 import re
 
-from trunk_changes import api
 from trunk_regressions import read_outcomes
-from trunk_sum_artifacts import EvidenceUnavailable, open_run_sums
+from trunk_sum_artifacts import EvidenceUnavailable, api_json, open_run_sums
 
 
 @dataclass(frozen=True)
@@ -94,10 +93,16 @@ def outcomes(repo, baseline, target, tools, names, load):
         return rows, artifact.url
 
 
-def history(repo, records, get=api, load=open_run_sums):
+def history(repo, records, get=api_json, load=open_run_sums):
+    gaps = []
+
     @cache
     def trusted(run_id):
-        run = get(f"repos/{repo}/actions/runs/{run_id}")
+        try:
+            run = get(f"repos/{repo}/actions/runs/{run_id}")
+        except EvidenceUnavailable:
+            gaps.append(f"Could not verify run {run_id}.")
+            return False
         return (
             (run.get("head_repository") or {}).get("full_name") == repo
             and run["head_branch"] == "main"
@@ -106,15 +111,38 @@ def history(repo, records, get=api, load=open_run_sums):
             and run["conclusion"] == "success"
         )
 
-    groups = defaultdict(list)
-    gaps = []
+    # Load a given target at most once per run, even if several reports
+    # name it. Keep the case filter local to each transition below.
+    wanted = defaultdict(set)
+    tools_by_target = defaultdict(set)
+    transitions = [
+        (first, middle, last, candidates(first, middle))
+        for first, middle, last in zip(records, records[1:], records[2:])
+        if middle.verified
+    ]
+    for _, _, _, (targets, tools, names) in transitions:
+        for target in targets:
+            wanted[target].update(names)
+            tools_by_target[target].update(tools)
+
+    @cache
+    def read(sample, target):
+        try:
+            return outcomes(
+                repo, sample, target, tools_by_target[target], wanted[target], load
+            )
+        except EvidenceUnavailable:
+            gaps.append(
+                f"Could not verify {target} sums from #{sample.issue} (run {sample.run})."
+            )
+            return {}, None
+
+    recovered = defaultdict(list)
+    repeated = defaultdict(list)
     seen = set()
-    for first, middle, last in zip(records, records[1:], records[2:]):
-        if not middle.verified:
-            continue
+    for first, middle, last, (targets, tools, names) in transitions:
         samples = (first, middle, last)
         issues = [b.issue for b in samples]
-        targets, tools, names = candidates(first, middle)
         if (
             len({b.run for b in samples}) != 3
             or first.sha == middle.sha
@@ -124,33 +152,30 @@ def history(repo, records, get=api, load=open_run_sums):
             gaps.append(f"Check the baseline chain around #{middle.issue}.")
             continue
         for target in sorted(targets):
-            triples = []
-            try:
-                for sample in samples:
-                    triples.append(outcomes(repo, sample, target, tools, names, load))
-            except EvidenceUnavailable:
-                gaps.append(
-                    f"Could not verify {target} sums from #{sample.issue} (run {sample.run})."
-                )
+            triples = [read(sample, target) for sample in samples]
+            if any(url is None for _, url in triples):
                 continue
             (before, _), (during, _), (after, _) = triples
-            failed = [key for key, status in during.items() if status == "FAIL"]
-            if not failed or any(k not in before or k not in after for k in failed):
+            failed = [
+                key
+                for key, status in during.items()
+                if status == "FAIL" and key[1] in tools and key[-1] in names
+            ]
+            if not failed or any(
+                k not in before or after.get(k) not in ("PASS", "FAIL") for k in failed
+            ):
                 gaps.append(
-                    f"Missing or repeated subtests for {target} around #{middle.issue}."
+                    f"Missing, repeated or inconclusive subtests for {target} around #{middle.issue}."
                 )
-            for key, result in during.items():
-                if (before.get(key), result, after.get(key)) != (
-                    "PASS",
-                    "FAIL",
-                    "PASS",
-                ):
+            for key in failed:
+                if before.get(key) != "PASS" or after.get(key) not in ("PASS", "FAIL"):
                     continue
                 signature = (key, tuple(b.run for b in samples))
                 if signature in seen:
                     continue
                 seen.add(signature)
-                groups[key].append(
+                bucket = recovered if after[key] == "PASS" else repeated
+                bucket[key].append(
                     dict(
                         issues=issues,
                         revisions=[b.sha for b in samples],
@@ -159,42 +184,79 @@ def history(repo, records, get=api, load=open_run_sums):
                     )
                 )
     keys = ("target", "tool", "triple", "board", "driver", "case")
+
+    def entries(bucket):
+        for key in sorted(bucket):
+            # This is an independent observation. It says nothing about
+            # unobserved runs between the immediate retest and this one.
+            newest = records[-1]
+            rows, url = {}, None
+            if (
+                newest.run
+                and trusted(newest.run)
+                and sum(b.run == newest.run for b in records) == 1
+            ):
+                rows, url = read(newest, key[0])
+            status = rows.get(key)
+            yield dict(
+                zip(keys, key),
+                sequences=bucket[key],
+                latest=dict(
+                    issue=newest.issue,
+                    revision=newest.sha,
+                    sums=url,
+                    outcome=status if status in ("PASS", "FAIL") else "unknown",
+                ),
+            )
+
     return dict(
         baselines=[b.issue for b in records],
         gaps=gaps,
-        cases=[dict(zip(keys, key), sequences=groups[key]) for key in sorted(groups)],
+        cases=list(entries(recovered)),
+        repeated_failures=list(entries(repeated)),
     )
 
 
 def summary(repo, report):
-    yield "### Tests that passed again after a failure"
+    def link(label, number):
+        return f"[{label} #{number}](https://github.com/{repo}/issues/{number})"
+
+    yield "### Trunk regression retests"
     yield ""
-    yield f"Found {len(report['cases'])} distinct PASS → FAIL → PASS cases in {len(report['baselines'])} recent baseline reports."
+    yield f"Compared {len(report['baselines'])} recent baseline reports. The latest observation is independent of the next-run retest."
     yield "Check the toolchain and runner before attributing a reversal to test instability."
     for gap in report["gaps"]:
         yield f"- {gap}"
-    for case in report["cases"][:30]:
+    for outcome, cases in (
+        ("FAIL", report["repeated_failures"]),
+        ("PASS", report["cases"]),
+    ):
         yield ""
-        yield f"- {case['target']} · {case['tool']} · <code>{escape(case['case'])}</code>"
-        yield f"  - <code>{escape(case['board'])}</code> · <code>{escape(case['driver'])}</code>"
-        for sequence in case["sequences"]:
-            links = [
-                f"[{label} #{n}](https://github.com/{repo}/issues/{n})"
-                for label, n in zip(("PASS", "FAIL", "PASS"), sequence["issues"])
-            ]
-            note = (
-                "same GCC revision on retest"
-                if sequence["same_gcc_retest"]
-                else "GCC revision changed on retest"
-            )
-            yield "  - " + " → ".join(links) + f" ({note})"
-    if len(report["cases"]) > 30:
-        yield "\nThe full list is in the test-history artifact."
+        yield f"#### PASS → FAIL → {outcome} ({len(cases)})"
+        for case in cases[:30]:
+            latest = case["latest"]
+            yield ""
+            yield f"- {case['target']} · {case['tool']} · <code>{escape(case['case'])}</code>"
+            yield f"  - <code>{escape(case['board'])}</code> · <code>{escape(case['driver'])}</code>"
+            for sequence in case["sequences"]:
+                links = [
+                    link(label, n)
+                    for label, n in zip(("PASS", "FAIL", outcome), sequence["issues"])
+                ]
+                note = (
+                    "same GCC revision on retest"
+                    if sequence["same_gcc_retest"]
+                    else "GCC revision changed on retest"
+                )
+                yield "  - " + " → ".join(links) + f" ({note})"
+            yield "  - Latest observation " + link(latest["outcome"], latest["issue"])
+        if len(cases) > 30:
+            yield "\nThe full list is in the test-history artifact."
 
 
 if __name__ == "__main__":
     repo = os.environ["GITHUB_REPOSITORY"]
-    result = history(repo, list(baselines(repo, api)))
+    result = history(repo, list(baselines(repo, api_json)))
     Path("test-history.json").write_text(json.dumps(result, indent=2) + "\n")
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as output:
         print("\n".join(summary(repo, result)), file=output)
