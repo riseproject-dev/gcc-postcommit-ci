@@ -65,7 +65,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/restore-output"
           cd "$RUNNER_TEMP/restore-output"
-          bash "$GITHUB_WORKSPACE/scripts/download_artifact.sh source"
+          bash "$GITHUB_WORKSPACE/scripts/download_artifact.sh" source
           cmp cache.zip "$RUNNER_TEMP/restore-input/cache.zip"
           bash "$GITHUB_WORKSPACE/scripts/download_artifact.sh" stage2
           cmp stage2.zip "$RUNNER_TEMP/restore-input/stage2.zip"
