@@ -1,14 +1,21 @@
 #!/usr/bin/env bash
-# Resume one immutable Actions artifact and publish its source ZIP atomically.
+# Resume one immutable Actions artifact and publish the requested ZIP atomically.
 set -euo pipefail
 
-tmp=$(mktemp -d .source-download.XXXXXX)
+# Source snapshots also feed long-running self-hosted jobs. Keep their
+# original budget. Hosted Stage2 tests need most of the six-hour job.
+case "${1:-}" in
+    source) member=cache.zip; transfer=2700 ;;
+    stage2) member=stage2.zip; transfer=900 ;;
+    *) echo 'Expected source or stage2.' >&2; exit 2 ;;
+esac
+
+tmp=$(mktemp -d .artifact-download.XXXXXX)
 trap 'rm -rf -- "$tmp"' EXIT
 archive="$tmp/artifact.zip"
 artifact_id=
 archive_size=
 archive_digest=
-transfer=2700
 normal_deadline=$((SECONDS + 3 * transfer))
 deadline=$normal_deadline
 
@@ -16,11 +23,11 @@ restore() {
     local metadata id size digest name bytes=0 code result=0 remaining
     if [[ -z "$artifact_id" ]]; then
         metadata=$(timeout -k 5s 60s gh api --method GET \
-            "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" -f "name=$SOURCE_ARTIFACT" \
+            "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" -f "name=$ARTIFACT_NAME" \
             --jq '[.artifacts[] | select(.expired == false)] | select(length == 1) | .[0] | [.id,.size_in_bytes,(.digest // "-"),.name] | @tsv') || return 1
         IFS=$'\t' read -r id size digest name <<< "$metadata"
-        if [[ "$name" != "$SOURCE_ARTIFACT" || ! "$id" =~ ^[0-9]+$ || ! "$size" =~ ^[1-9][0-9]*$ ]]; then
-            echo 'Could not identify one source artifact for this run.' >&2
+        if [[ "$name" != "$ARTIFACT_NAME" || ! "$id" =~ ^[0-9]+$ || ! "$size" =~ ^[1-9][0-9]*$ ]]; then
+            echo "Could not identify one $member artifact for this run." >&2
             return 1
         fi
         artifact_id=$id
@@ -54,12 +61,12 @@ restore() {
     fi
     if (( bytes != archive_size )) ||
         { [[ "$archive_digest" != "-" ]] && ! printf '%s  %s\n' "${archive_digest#sha256:}" "$archive" | sha256sum --check --status; } ||
-        ! unzip -p "$archive" cache.zip > "$tmp/cache.zip" || [[ ! -s "$tmp/cache.zip" ]]; then
-        echo 'Invalid source artifact. Discarding the partial archive.' >&2
-        rm -f -- "$archive" "$tmp/cache.zip"
+        ! unzip -p "$archive" "$member" > "$tmp/$member" || [[ ! -s "$tmp/$member" ]]; then
+        echo "Invalid artifact for $member. Discarding the partial archive." >&2
+        rm -f -- "$archive" "$tmp/$member"
         return 1
     fi
-    mv -- "$tmp/cache.zip" cache.zip
+    mv -T -- "$tmp/$member" "$member"
 }
 
 # Retry a growing partial ZIP without making healthy targets rebuild. Bound
@@ -67,7 +74,10 @@ restore() {
 stalls=0
 previous=0
 for ((attempt = 1; attempt <= 8; attempt++)); do
-    if restore; then exit 0; fi
+    if restore; then
+        echo "Restored $member in ${SECONDS}s after $attempt attempt(s)."
+        exit 0
+    fi
     saved=0
     if [[ -f "$archive" ]]; then saved=$(stat -c %s "$archive"); fi
     deadline=$normal_deadline
@@ -84,8 +94,8 @@ for ((attempt = 1; attempt <= 8; attempt++)); do
     previous=$saved
     delay=$((10 * (stalls + 1)))
     if (( stalls >= 3 || attempt == 8 || SECONDS + delay >= deadline )); then break; fi
-    printf 'Source download attempt %d failed, retrying from %d bytes.\n' "$attempt" "$saved" >&2
+    printf '%s download attempt %d failed, retrying from %d bytes.\n' "$member" "$attempt" "$saved" >&2
     sleep "$delay"
 done
-echo "::error::Source restore failed after $attempt attempts ($saved of ${archive_size:-unknown} bytes saved)." >&2
+echo "::error::$member restore failed after $attempt attempts ($saved of ${archive_size:-unknown} bytes saved)." >&2
 exit 1

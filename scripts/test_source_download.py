@@ -7,7 +7,7 @@ import unittest
 import zipfile
 
 
-SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "download_source_cache.sh"
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "download_artifact.sh"
 CURL = """#!/usr/bin/env python3
 import os, sys
 from pathlib import Path
@@ -23,7 +23,7 @@ with open('offsets', 'a') as log:
     print(offset, file=log)
 count = len(Path('offsets').read_text().splitlines())
 mode = os.environ['MODE']
-assert 0 < int(args[args.index('--max-time') + 1]) <= 2700
+assert 0 < int(args[args.index('--max-time') + 1]) <= int(os.environ['TRANSFER_LIMIT'])
 if mode in {'slow', 'too-slow', 'slow-stall'} and count <= 3:
     percent = {'slow': 87, 'too-slow': 70, 'slow-stall': 87}[mode]
     out.write_bytes(source[:len(source) * percent * count // 300])
@@ -54,12 +54,14 @@ print('206' if offset else '200', end='')
 
 
 class SourceDownloadTests(unittest.TestCase):
-    def setup_fixture(self, mode, *, bad_name=False, member="cache.zip"):
+    def setup_fixture(self, mode, *, bad_name=False, member=None, kind="source"):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
+        output = "stage2.zip" if kind == "stage2" else "cache.zip"
+        limit = 900 if kind == "stage2" else 2700
         with zipfile.ZipFile(root / "outer.zip", "w") as archive:
-            archive.writestr(member, b"fixture source cache")
+            archive.writestr(member or output, b"fixture source cache")
         archive = (root / "outer.zip").read_bytes()
         bins = root / "bin"
         bins.mkdir()
@@ -75,7 +77,7 @@ class SourceDownloadTests(unittest.TestCase):
             file = bins / cmd
             file.write_text(content)
             file.chmod(0o755)
-        (root / "cache.zip").write_bytes(b"previous cache")
+        (root / output).write_bytes(b"previous cache")
         env = dict(
             os.environ,
             PATH=str(bins) + os.pathsep + os.environ["PATH"],
@@ -84,17 +86,18 @@ class SourceDownloadTests(unittest.TestCase):
             GH_TOKEN="fixture-only",
             GITHUB_REPOSITORY="riseproject-dev/gcc-postcommit-ci",
             GITHUB_RUN_ID="10",
-            SOURCE_ARTIFACT="gcc-sources-example",
+            ARTIFACT_NAME="gcc-sources-example",
+            TRANSFER_LIMIT=str(limit),
         )
         if mode in {"slow", "too-slow", "slow-stall"}:
             # Advance the shell clock between transfers without waiting hours.
             clock = root / "clock"
             clock.write_text(
-                "sleep() { SECONDS=$((2700 * $(wc -l <offsets) + 20)); }\n"
+                "sleep() { SECONDS=$((TRANSFER_LIMIT * $(wc -l <offsets) + 20)); }\n"
             )
             env["BASH_ENV"] = str(clock)
         result = subprocess.run(
-            ["bash", str(SCRIPT)],
+            ["bash", str(SCRIPT), kind],
             cwd=root,
             env=env,
             capture_output=True,
@@ -103,16 +106,37 @@ class SourceDownloadTests(unittest.TestCase):
         )
         offsets = root / "offsets"
         self.assertNotIn("fixture-only", result.stdout + result.stderr)
-        self.assertEqual(list(root.glob(".source-download.*")), [])
+        self.assertEqual(list(root.glob(".artifact-download.*")), [])
         return (
             result,
-            (root / "cache.zip").read_bytes(),
+            (root / output).read_bytes(),
             (
                 [int(n) for n in offsets.read_text().splitlines()]
                 if offsets.exists()
                 else []
             ),
         )
+
+    def test_stage2_resumes_only_the_expected_member_with_a_shorter_budget(self):
+        for mode, member, success, count in [
+            ("timeout", "stage2.zip", True, 2),
+            ("slow", "stage2.zip", True, 4),
+            ("too-slow", "stage2.zip", False, 3),
+            ("stalled", "stage2.zip", False, 3),
+            ("unused", "cache.zip", False, 3),
+            ("corrupt", "stage2.zip", False, 3),
+        ]:
+            with self.subTest(mode=mode, member=member):
+                result, data, offsets = self.setup_fixture(
+                    mode, kind="stage2", member=member
+                )
+                self.assertEqual(result.returncode == 0, success, result.stderr)
+                self.assertEqual(len(offsets), count, result.stderr)
+                self.assertEqual(
+                    data, b"fixture source cache" if success else b"previous cache"
+                )
+                if mode == "timeout":
+                    self.assertEqual(offsets, [0, 19])
 
     def test_resumes_timeouts_and_short_responses(self):
         for mode in ["timeout", "short"]:
