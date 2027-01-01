@@ -83,6 +83,54 @@ class TestHistory(unittest.TestCase):
         )
         self.assertIn("FAIL #452", "\n".join(summary(REPO, observed)))
 
+    def test_repeated_failure_and_latest_observation_are_separate(self):
+        self.logs[3] = raw("FAIL")
+        result = self.compare(self.records[:4])
+        self.assertFalse(result["cases"])
+        (case,) = result["repeated_failures"]
+        self.assertEqual(case["sequences"][0]["issues"], [451, 452, 453])
+        self.assertEqual(case["latest"]["outcome"], "FAIL")
+        self.assertEqual(case["latest"]["sums"], "sum-4")
+        self.assertIn("FAIL #454", "\n".join(summary(REPO, result)))
+        self.logs[4] = raw("PASS")
+        result = self.compare(self.records[:4])
+        self.assertEqual(result["repeated_failures"][0]["latest"]["outcome"], "PASS")
+        self.assertFalse(result["cases"])
+
+    def test_latest_cannot_bridge_gaps_or_transfer_a_pass_between_boards(self):
+        self.logs[3] = raw("FAIL")
+        for line in (raw("PASS", board="other"), raw("UNRESOLVED"), raw("PASS") * 2):
+            self.logs[4] = line
+            (case,) = self.compare(self.records[:4])["repeated_failures"]
+            self.assertEqual(case["latest"]["outcome"], "unknown")
+        self.logs[3] = raw("UNRESOLVED")
+        result = self.compare(self.records)
+        self.assertFalse(result["repeated_failures"])
+        self.assertFalse(result["cases"])
+        self.assertTrue(result["gaps"])
+
+    def test_do_not_use_an_unverifiable_or_duplicate_latest_run(self):
+        def unavailable(endpoint):
+            if endpoint.endswith("/4"):
+                raise EvidenceUnavailable("missing metadata")
+            return self.run
+
+        records = self.records[:4]
+        result = history(REPO, records, unavailable, self.load)
+        self.assertIn("run 4", result["gaps"][0])
+        self.assertEqual(result["cases"][0]["latest"]["outcome"], "unknown")
+        records[-1] = replace(records[-1], run=2)
+        self.assertEqual(
+            self.compare(records)["cases"][0]["latest"]["outcome"], "unknown"
+        )
+
+    def test_each_run_is_read_once_and_a_later_failure_is_visible(self):
+        self.logs[5] = raw("FAIL")
+        result = self.compare(self.records)
+        self.assertEqual(result["cases"][0]["latest"]["outcome"], "FAIL")
+        self.assertEqual(result["repeated_failures"][0]["latest"]["outcome"], "FAIL")
+        self.assertEqual(len(self.requests), 5)
+
     def test_exact_scope_and_unique_outcome_required(self):
         for line in (
             raw("UNRESOLVED"),
